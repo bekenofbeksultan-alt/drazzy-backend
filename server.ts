@@ -3,12 +3,14 @@ import { createServer } from "node:http";
 import { randomInt, randomUUID } from "node:crypto";
 import { Server, type Socket } from "socket.io";
 import { accounts, dailyReward, type User } from "./account.ts";
-import { director, line, render, type Line } from "./art.ts";
+import { director, line, render, souvenir, type Line } from "./art.ts";
 import { daily, quest } from "./texts.ts";
 import {
+  judged,
   langs,
   modes,
   nominations,
+  reactions,
   topics as allTopics,
   type Board as SharedBoard,
   type GalleryItem,
@@ -44,6 +46,7 @@ type Room = {
   lang: Lang;
   quest?: number;
   daily?: boolean;
+  demo?: boolean;
   boards: Board[];
   /** Board order in the reveal, shuffled so position does not give away authors. */
   order: number[];
@@ -61,6 +64,7 @@ type Room = {
   timer?: NodeJS.Timeout;
 };
 const live = ["create", "swap", "twist"];
+const demoTheme = "Талдықорған 2050 • Город над облаками";
 const LINES = 900,
   HINTS = 2,
   EXTENDS = 3,
@@ -113,6 +117,8 @@ export function app(
   const playing = (id: string) =>
     [...rooms.values()].some((r) => r.players.includes(id));
   const nominated = (r: Room) => r.mode === "chaos" || r.mode === "gift";
+  /** Finished boards do not change, so every postcard is made once. */
+  const postcards = new WeakMap<Board, string>();
   const dirty = new Set<Room>();
   function checkpoint(r: Room) {
     dirty.delete(r);
@@ -143,7 +149,7 @@ export function app(
   const hasVoted = (r: Room, id: string) =>
     ballot(r).every((n) => r.votes.has(id + "|" + n));
   const voters = (r: Room) =>
-    [...r.players, ...(r.judge ? [r.judge] : [])].filter(
+    [...r.players, ...(r.judge && judged(r.mode) ? [r.judge] : [])].filter(
       (id) => !r.gone.has(id) && candidates(r, id).length,
     );
   const publicBoard = (b: Board) => ({
@@ -191,6 +197,13 @@ export function app(
       }),
       theme: r.theme,
       board: board ? publicBoard(board) : undefined,
+      spectator:
+        r.judge === id &&
+        !judged(r.mode) &&
+        [...live, "thinking"].includes(r.phase)
+          ? r.boards.map(publicBoard)
+          : undefined,
+      demo: r.demo,
       hints: HINTS - (r.hint.get(id) || 0),
       extends: r.mode === "solo" ? EXTENDS - r.extends : 0,
       twists:
@@ -342,6 +355,15 @@ export function app(
       winners,
       nominations,
       xp: Object.fromEntries(xp),
+      recap: {
+        playersWithStrokes: new Set(scores.flatMap((x) => x.authors)).size,
+        jointWorks: scores.filter((x) => x.authors.length > 1).length,
+        totalStrokes: r.boards.reduce((n, b) => n + b.lines.length, 0),
+        continued: nominated(r)
+          ? r.boards.filter((b) => b.cuts[0] > 0 && b.lines.length > b.cuts[0])
+              .length
+          : null,
+      },
       quest: r.quest,
       daily: r.daily,
     };
@@ -597,7 +619,8 @@ export function app(
     }
     s.on("create", (v) => {
       const mode = v?.mode as Mode,
-        seconds = v?.seconds ?? 120,
+        demo = v?.demo === true,
+        seconds = v?.seconds ?? (demo ? 20 : 120),
         rounds = v?.rounds ?? { create: seconds, swap: seconds, twist: seconds },
         topics = v?.topics ?? [],
         level = v?.level ?? 1,
@@ -646,6 +669,7 @@ export function app(
         lang,
         quest: v.quest,
         daily: v.daily ? true : undefined,
+        demo: demo || undefined,
         phase: "lobby",
         players: [],
         watchers: [],
@@ -708,7 +732,7 @@ export function app(
         r.judge ||
         v.ticket !== r.ticket ||
         r.phase !== "lobby" ||
-        !["battle", "team"].includes(r.mode)
+        r.mode === "solo"
       )
         return fail();
       r.judge = id;
@@ -741,7 +765,9 @@ export function app(
         ? quest(r.quest, r.lang)
         : r.daily
           ? daily(r.lang)
-          : undefined;
+          : r.demo
+            ? demoTheme
+            : undefined;
       r.theme = text
         ? { source: "local", text }
         : await ai("theme", {
@@ -800,12 +826,7 @@ export function app(
       checkpoint(r);
       patch(r, { deadline: r.deadline, extends: EXTENDS - r.extends });
     });
-    s.on("again", () => {
-      const r = current();
-      if (!r) return fail("room");
-      // Somebody else has already reopened the lobby.
-      if (r.phase === "lobby") return sync(r);
-      if (r.phase !== "done" || r.mode === "solo") return fail();
+    function reopen(r: Room) {
       for (const x of r.players.filter(
         (x) => !active.has(x) || membership.get(x) !== r,
       )) {
@@ -818,6 +839,7 @@ export function app(
         boards: [],
         order: [],
         reveal: 0,
+        extends: 0,
         theme: undefined,
         results: undefined,
         ticket: randomUUID(),
@@ -826,6 +848,53 @@ export function app(
         c.clear();
       clock(r, LOBBY, () => remove(r));
       sync(r);
+    }
+    s.on("again", () => {
+      const r = current();
+      if (!r) return fail("room");
+      // Somebody else has already reopened the lobby.
+      if (r.phase === "lobby") return sync(r);
+      if (r.phase !== "done" || r.mode === "solo") return fail();
+      reopen(r);
+    });
+    hosted("rematch", (r) => {
+      if (r.phase !== "done") return fail("rematch");
+      reopen(r);
+    });
+    let lastReaction = 0,
+      lastReplay = 0;
+    s.on("reaction", (emoji) => {
+      const r = current();
+      if (
+        !r ||
+        !reactions.includes(emoji) ||
+        Date.now() - lastReaction < 1500
+      )
+        return fail("reaction");
+      lastReaction = Date.now();
+      present(r).forEach((x) =>
+        send(x, "reaction", { emoji, at: lastReaction }),
+      );
+    });
+    s.on("replay", (bid) => {
+      const r = current(),
+        b = r?.boards.find((x) => x.id === bid);
+      if (
+        !r?.results ||
+        r.phase !== "done" ||
+        !b?.lines.length ||
+        b.hidden ||
+        Date.now() - lastReplay < 1000
+      )
+        return fail("replay");
+      lastReplay = Date.now();
+      let svg = postcards.get(b);
+      if (!svg) {
+        const names = new Map(r.results.players.map((p) => [p.id, p.name]));
+        svg = souvenir(b.lines, names, r.theme?.text || "DRAZZY");
+        postcards.set(b, svg);
+      }
+      s.emit("replay", { board: b.id, svg });
     });
     /** The board this player may draw on right now. */
     function drawing(v: any) {
@@ -860,6 +929,14 @@ export function app(
       if (stage) l.stage = stage;
       b.lines.push(l);
       dirty.add(r);
+      if (r.judge && !judged(r.mode)) {
+        const { uid, ...open } = l;
+        send(r.judge, "watch:stroke", {
+          board: b.id,
+          index: b.lines.length - 1,
+          ...open,
+        });
+      }
       for (const [who, board] of r.assign)
         if (board === b)
           send(who, "stroke", { board: b.id, index: b.lines.length - 1, ...l });
@@ -881,6 +958,11 @@ export function app(
       for (const [who, board] of r.assign)
         if (board === b)
           send(who, "board", { id: b.id, lines: publicBoard(b).lines });
+      if (r.judge && !judged(r.mode))
+        send(r.judge, "watch:board", {
+          id: b.id,
+          lines: publicBoard(b).lines,
+        });
       s.emit("undone", undone);
     });
     s.on("submit", (v) => {
@@ -910,7 +992,7 @@ export function app(
         !r ||
         !b ||
         r.paused ||
-        !(r.players.includes(id) || r.judge === id) ||
+        !(r.players.includes(id) || (r.judge === id && judged(r.mode))) ||
         !ballot(r).includes(key) ||
         Date.now() >= r.deadline ||
         r.votes.has(id + "|" + key)

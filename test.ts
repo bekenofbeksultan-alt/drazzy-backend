@@ -77,14 +77,14 @@ for (const [mode, n] of Object.entries({
       await wait(clients[i], "connect");
     }
     const host = clients[0];
-    host.emit("create", { mode, seconds: 5 });
+    host.emit("create", { mode, seconds: 5, demo: mode === "chaos" });
     const { code, judgeTicket } = await wait(host, "state");
     for (const s of clients.slice(1)) {
       s.emit("join", code);
       await wait(s, "state");
     }
     let judge: Socket | undefined;
-    if (mode === "team") {
+    if (mode === "team" || mode === "chaos") {
       const guest = (await (await post("guest", "judge")).json()) as any;
       judge = connect(guest.token);
       t.after(() => {
@@ -104,6 +104,17 @@ for (const [mode, n] of Object.entries({
     host.emit("start");
     let states = await first;
     const origin = states[0].board.id;
+    const watching =
+      mode === "chaos" && judge ? wait(judge, "watch:stroke") : null;
+    if (mode === "chaos") {
+      assert.equal(states[0].demo, true);
+      judge!.emit("submit", { board: origin, phase: "create" });
+      await wait(judge!, "invalid");
+      host.emit("reaction", "🔥");
+      assert.equal((await wait(judge!, "reaction")).emoji, "🔥");
+      host.emit("reaction", "unexpected");
+      await wait(host, "invalid");
+    }
     for (const p of [
       "create",
       ...(["chaos", "gift"].includes(mode) ? ["swap"] : []),
@@ -171,7 +182,8 @@ for (const [mode, n] of Object.entries({
       states = await done;
     }
     const result = states[0].results;
-    if (judge) assert.deepEqual(result.winners, [result.boards[0].id]);
+    if (mode === "team")
+      assert.deepEqual(result.winners, [result.boards[0].id]);
     assert.ok(result.boards[0].lines.length);
     assert.equal((await get("/api/games/" + result.id, tokens[0])).status, 200);
     const outsider = (await (await post("guest", "outsider")).json()) as any;
@@ -181,6 +193,23 @@ for (const [mode, n] of Object.entries({
     );
     host.emit("feedback", result.boards[0].id);
     await wait(host, "feedback");
+    if (watching) assert.equal((await watching).board, origin);
+    if (mode === "chaos") assert.equal(result.recap.continued, n);
+    host.emit("replay", origin);
+    const replay = await wait(host, "replay");
+    assert.match(replay.svg, /<animate /);
+    assert.match(replay.svg, /User0/);
+    if (n > 1) {
+      clients[1].emit("rematch");
+      await wait(clients[1], "invalid");
+    }
+    const lobby = phase("lobby");
+    host.emit("rematch");
+    assert.equal((await lobby)[0].code, code);
+    const again = phase("create");
+    host.emit("start");
+    assert.notEqual((await again)[0].board.id, origin);
+    assert.equal((await get("/api/games/" + result.id, tokens[0])).status, 200);
   });
 }
 

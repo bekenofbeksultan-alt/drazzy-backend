@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
-import type { State } from "../../../shared/protocol.ts";
+import { judged, type State } from "../../../shared/protocol.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { connect, quit, useRoom } from "../net/room.ts";
 import { useSession } from "../net/session.ts";
 import { AButton, Button, Dialog, IconButton, LinkBanner, Loading, Page, RoundLabel, Timer } from "../ui/index.tsx";
 import { WinterSwitch } from "../fx/Winter.tsx";
+import { Reactions } from "../ui/Reactions.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { Play } from "./Play.tsx";
 import { Results } from "./Results.tsx";
@@ -46,7 +47,7 @@ export function RoomPages() {
       );
     return <Navigate to={"/join/" + pin} replace />;
   }
-  if (here.role === "watcher" || (here.role === "judge" && here.phase !== "vote"))
+  if (here.role === "watcher" || (here.role === "judge" && !(here.phase === "vote" && judged(here.mode))))
     return <Navigate to={"/screen/" + pin} replace />;
   const want = place[here.phase];
   if (want !== view)
@@ -71,6 +72,7 @@ export function Stage({ state, children, className = "" }: { state: State; child
       </header>
       <LinkBanner />
       {children}
+      {state.phase === "reveal" && <Reactions bar />}
       {asking && (
         <Dialog title={t("leave")} onClose={() => setAsking(false)}>
           <div className="stack">

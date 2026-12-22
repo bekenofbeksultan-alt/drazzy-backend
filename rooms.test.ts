@@ -141,6 +141,52 @@ async function play(players: Client[]) {
   }
 }
 
+test("2.2: a watching judge, undo, postcard with fill and eraser", async (t) => {
+  const { screen, players, guest } = await chaos(t, 3, { demo: true });
+  const judge = await guest("Jury");
+  judge.s.emit("judge", {
+    code: screen.state.code,
+    ticket: screen.state.judgeTicket,
+  });
+  await judge.phase("lobby");
+  screen.s.emit("start");
+  await all([judge, screen, ...players], "create");
+  assert.equal(judge.state.role, "judge");
+  assert.match(judge.state.theme.text, /2050/);
+  assert.equal(judge.state.spectator.length, 3);
+  assert.equal(screen.state.spectator, undefined);
+  assert.equal(players[0].state.spectator, undefined);
+  const board = players[0].state.board.id;
+  await players[0].draw({ tool: "fill", points: [300, 300] });
+  const [, seen] = await judge.until(() =>
+    judge.log.find(([e]) => e === "watch:stroke"),
+  );
+  assert.deepEqual([seen.board, seen.index, seen.tool], [board, 0, "fill"]);
+  assert.equal(seen.uid, undefined);
+  await players[0].ask("undo", { phase: "create", board }, "undone");
+  const [, undone] = await judge.until(() =>
+    judge.log.find(([e]) => e === "watch:board"),
+  );
+  assert.deepEqual(undone, { id: board, lines: [] });
+  await players[0].draw({ tool: "fill", points: [300, 300] });
+  await players[0].draw({ tool: "erase", size: 24 });
+  await play(players);
+  screen.s.emit("skip");
+  await all([judge, ...players], "vote");
+  assert.equal(judge.state.voters, 3);
+  await judge.ask("vote", { nomination: "original", board }, "invalid");
+  const bad = judge.state.gallery.find((b: any) => b.id !== board).id;
+  players[0].s.emit("report", bad);
+  await judge.until(() => judge.state.gallery.some((b: any) => b.hidden));
+  screen.s.emit("skip");
+  await all([judge, ...players], "done");
+  assert.equal(judge.state.results.recap.playersWithStrokes, 3);
+  await players[0].ask("replay", bad, "invalid");
+  const { svg } = await players[0].ask("replay", board, "replay");
+  assert.match(svg, /<image [^>]*data:image\/png/);
+  assert.equal(await players[0].ask("replay", board, "invalid"), "replay");
+});
+
 test("raster: eraser restores what was there before the stage", () => {
   const r = new Raster();
   const at = (x: number, y: number) => [...r.bytes.slice((y * 512 + x) * 4, (y * 512 + x) * 4 + 3)];

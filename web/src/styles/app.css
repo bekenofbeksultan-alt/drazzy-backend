@@ -320,3 +320,13 @@ input, select { width: 100%; height: 48px; padding: 8px 12px; border: 1px solid 
   .twist { animation: fade 160ms !important; }
 }
 @keyframes fade { from { opacity: 0; } }
+
+/* 2.2: reactions, recap, postcard */
+.reactions { position: fixed; z-index: 6; inset: 0; overflow: hidden; pointer-events: none; }
+.reactions span { position: absolute; bottom: 12%; font-size: 48px; animation: react 2.4s ease-out both; }
+@keyframes react { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(-50vh); opacity: 0; } }
+.react { justify-content: center; margin: var(--sm) 0; }
+.react .chip { font-size: 22px; min-width: 48px; }
+.react .chip:disabled { opacity: 0.4; }
+.recap { display: flex; flex-wrap: wrap; gap: var(--sm) var(--lg); }
+.postcard { display: block; width: 100%; max-height: 65dvh; object-fit: contain; }

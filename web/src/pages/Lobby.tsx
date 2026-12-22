@@ -56,7 +56,7 @@ export function JudgeLink({ state }: { state: State }) {
   const { t } = useI18n();
   const origin = useOrigin();
   const [copied, setCopied] = useState(false);
-  if (!state.judgeTicket || !["battle", "team"].includes(state.mode)) return null;
+  if (!state.judgeTicket || state.mode === "solo") return null;
   if (state.judge) return <p className="meta">{t("judgeJoined")}</p>;
   return (
     <Button onClick={() => copy(`${origin}/judge/${state.code}?ticket=${state.judgeTicket}`).then(() => setCopied(true))}>

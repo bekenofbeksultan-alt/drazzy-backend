@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { modes, type Results, type State } from "../../../shared/protocol.ts";
+import { judged, modes, type Results, type State } from "../../../shared/protocol.ts";
 import { tongue, useI18n } from "../i18n/index.tsx";
 import { randomName } from "../i18n/strings.ts";
 import { useOrigin } from "../net/link.ts";
@@ -10,10 +10,12 @@ import { AButton, Avatar, Button, Icon, LinkBanner, Loading, Page, Pin, RoundLab
 import { Rise } from "../fx/motion.tsx";
 import { Valley } from "../fx/Valley.tsx";
 import { WinterSwitch } from "../fx/Winter.tsx";
+import { Live } from "../game/Live.tsx";
+import { Reactions } from "../ui/Reactions.tsx";
 import { Confetti } from "../ui/Confetti.tsx";
 import { JudgeLink, PlayerList, Qr, StartButton } from "./Lobby.tsx";
 import { Statuses } from "./Play.tsx";
-import { Awards } from "./Results.tsx";
+import { Awards, RecapView } from "./Results.tsx";
 import { Reveal } from "./Reveal.tsx";
 export function Screen() {
   const { pin = "" } = useParams();
@@ -32,7 +34,7 @@ export function Screen() {
   }, [pin]);
   const here = state?.code === pin ? state : undefined;
   if (here?.role === "player") return <Navigate to={"/room/" + pin} replace />;
-  if (here?.role === "judge" && here.phase === "vote") return <Navigate to={`/room/${pin}/vote`} replace />;
+  if (here?.role === "judge" && here.phase === "vote" && judged(here.mode)) return <Navigate to={`/room/${pin}/vote`} replace />;
   if (!here)
     return (
       <Page className="narrow stack">
@@ -59,8 +61,9 @@ export function Screen() {
       </header>
       <LinkBanner />
       <Phase state={here} />
+      <Reactions bar={here.role === "judge" && here.phase !== "lobby"} />
       <Controls state={here} />
-      {!["reveal", "done"].includes(here.phase) && <Valley />}
+      {!["reveal", "done"].includes(here.phase) && !here.spectator?.length && <Valley />}
     </div>
   );
 }
@@ -114,6 +117,16 @@ function Phase({ state }: { state: State }) {
             <Rise as="h1" className="display" text={state.theme?.text || ""} />
             {state.phase === "swap" && <Passing state={state} />}
             {state.twists && <Twists state={state} />}
+            {!!state.spectator?.length && (
+              <div className="thumbs">
+                {state.spectator.map((b, i) => (
+                  <div key={b.id} className="card">
+                    <Live board={b} label={t("watchLive", { n: i + 1 })} />
+                    <span className="meta">{t("watchLive", { n: i + 1 })}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <Statuses state={state} />
         </main>
@@ -178,6 +191,7 @@ function Finale({ results, host }: { results: Results; host: boolean }) {
       {!!total && !calm() && <Confetti />}
       {!total && <h1 className="display">{t(results.scores.some((s) => s.authors.length) ? "resultsTitle" : "nothingDrawn")}</h1>}
       {i < total ? <Awards key={i} results={results} only={i} /> : <Awards results={results} />}
+      {i >= total && <RecapView results={results} />}
       {host && i >= total && <AButton onClick={() => send("again")}>{t("playAgain")}</AButton>}
     </main>
   );

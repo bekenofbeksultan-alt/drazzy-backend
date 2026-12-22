@@ -7,6 +7,8 @@ import { share } from "../game/share.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { on, quit, room, send, useRoom } from "../net/room.ts";
 import { api, useSession } from "../net/session.ts";
+import { Postcard } from "../ui/Postcard.tsx";
+import { Reactions } from "../ui/Reactions.tsx";
 import { Confetti } from "../ui/Confetti.tsx";
 import { useAccount } from "../ui/Account.tsx";
 import { AButton, Button, Loading, Page, People, Voice, Xp } from "../ui/index.tsx";
@@ -40,6 +42,21 @@ export function Awards({ results, only }: { results: Data; only?: number }) {
           </li>
         );
       })}
+    </ul>
+  );
+}
+export function RecapView({ results: { recap } }: { results: Data }) {
+  const { t } = useI18n();
+  if (!recap?.totalStrokes) return null;
+  const list: [number | null, string][] = [
+    [recap.playersWithStrokes, t("recapPeople")],
+    [recap.jointWorks, t("recapJoint")],
+    [recap.totalStrokes, t("recapStrokes")],
+    [recap.continued, t("recapContinued")],
+  ];
+  return (
+    <ul className="recap">
+      {list.map(([n, text]) => n !== null && <li key={text}><span className="pixel">{n}</span> {text}</li>)}
     </ul>
   );
 }
@@ -91,6 +108,7 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
   const user = useSession()?.user;
   const { state } = useRoom();
   const [asked, setAsked] = useState(false);
+  const [gift, setGift] = useState(false);
   const works = r.boards.filter((b) => b.lines.length && !b.hidden);
   const mine = works.filter((b) => b.lines.some((l) => l.uid === user?.id));
   // The drawing where this player met the twist tells the most.
@@ -98,6 +116,8 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
     mine.find((b) => steps(r.mode, b).some((s) => s.kind === "twist" && s.uids.includes(user!.id))) || mine[0];
   const feedback = useFeedback(best);
   const solo = r.mode === "solo";
+  // Postcards and reactions live as long as the finished room.
+  const open = state?.code === pin && state.phase === "done";
   const inLobby = state?.code === pin && state.phase === "lobby";
   useEffect(() => {
     if (asked && inLobby) go("/room/" + pin, { replace: true });
@@ -117,6 +137,9 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
       {r.theme && <Voice>{r.theme.text}</Voice>}
       {!works.length && <p className="lead">{t("nothingDrawn")}</p>}
       {!!r.nominations.length && <Awards results={r} />}
+      {!solo && <RecapView results={r} />}
+      {open && !solo && <Reactions bar />}
+      {gift && open && <Postcard works={works} first={(best || works[0]).id} onClose={() => setGift(false)} />}
       <div className="split">
         <section className="stack">
           {xp > 0 && (
@@ -128,6 +151,7 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
           <div className="row">
             <AButton onClick={again}>{t(solo ? "nextQuest" : "playAgain")}</AButton>
             {best && <Button onClick={() => share(r.mode, best, r.theme?.text || "", t)}>{t("share")}</Button>}
+            {open && !!works.length && <Button onClick={() => setGift(true)}>{t("postcardGet")}</Button>}
           </div>
           {!solo && (
             <div>

@@ -28,7 +28,7 @@ export function NewRoom() {
   );
   const [picked, setPicked] = useState<Topic[]>([]);
   const [level, setLevel] = useState(1);
-  const [length, setLength] = useState<keyof typeof lengths>("standard");
+  const [length, setLength] = useState<keyof typeof lengths | "demo">("standard");
   const [anonymous, setAnonymous] = useState(true);
   const [screen, setScreen] = useState(() => matchMedia("(min-width: 900px)").matches);
   const [naming, setNaming] = useState(false);
@@ -40,7 +40,7 @@ export function NewRoom() {
       mode,
       topics: picked,
       level,
-      rounds: lengths[length],
+      ...(length === "demo" ? { demo: true } : { rounds: lengths[length] }),
       anonymous,
       lang,
       watch: screen,
@@ -83,9 +83,11 @@ export function NewRoom() {
         options={[
           ["standard", `${t("standard")} ${minutes("standard")}`],
           ["quick", `${t("quick")} ${minutes("quick")}`],
+          ["demo", t("demo")],
         ]}
         value={[length]}
-        onChange={(v: keyof typeof lengths) => setLength(v)}
+        onChange={(v: keyof typeof lengths | "demo") => setLength(v)}
+        hint={length === "demo" && t("demoHint")}
       />
       {mode !== "duo" && (
         <Choice label={t("anonymous")} options={[[true, t("on")], [false, t("off")]]} value={[anonymous]} onChange={setAnonymous} hint={t("anonymousHint")} />

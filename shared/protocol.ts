@@ -10,6 +10,9 @@ export const modes = {
   chaos: [3, 8],
 } as const;
 export type Mode = keyof typeof modes;
+/** Modes where the judge votes. In the others the judge watches the drawing live. */
+export const judged = (mode: Mode) => mode === "battle" || mode === "team";
+export const reactions = ["👏", "💡", "🔥", "❤️", "😂"];
 export const topics = ["future", "nature", "city", "absurd", "kazakhstan"] as const;
 export type Topic = (typeof topics)[number];
 export const nominations = ["original", "transform", "improv"] as const;
@@ -52,6 +55,14 @@ export type GalleryItem = Board & {
   can: boolean;
   authors?: string[];
 };
+/** How much people took part. Says nothing about talent. */
+export type Recap = {
+  playersWithStrokes: number;
+  jointWorks: number;
+  totalStrokes: number;
+  /** Drawings somebody went on with after the swap, null without a swap. */
+  continued: number | null;
+};
 export type Results = {
   id: string;
   mode: Mode;
@@ -62,6 +73,8 @@ export type Results = {
   winners: string[];
   nominations: { key: Nomination; board: string }[];
   xp: Record<string, number>;
+  /** Missing in games saved before 2.2. */
+  recap?: Recap;
   quest?: number;
   daily?: boolean;
 };
@@ -87,6 +100,9 @@ export type State = {
   players: Player[];
   theme?: Prompt;
   board?: Board;
+  /** All boards while they are being drawn, only for a watching judge. */
+  spectator?: Board[];
+  demo?: boolean;
   hints: number;
   extends: number;
   twists?: { uid: string; text: string }[];

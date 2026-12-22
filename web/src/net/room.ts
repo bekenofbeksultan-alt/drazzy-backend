@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { Results, State } from "../../../shared/protocol.ts";
+import type { Stroke } from "../../../shared/raster.ts";
 import { getSession, refresh, setSession } from "./session.ts";
 export type Link = "off" | "wait" | "on" | "lost" | "replaced";
 type Snapshot = {
@@ -75,6 +76,16 @@ export function connect() {
         state: { ...snap.state, ...p },
         skew: (p.now ?? 0) - Date.now(),
       });
+  });
+  // Changed in place: a judge gets hundreds of lines, the page must not re-render.
+  const watched = (id: string) => snap.state?.spectator?.find((b) => b.id === id);
+  s.on("watch:stroke", ({ board, index, ...line }: Stroke & { board: string; index: number }) => {
+    const b = watched(board);
+    if (b) b.lines[index] = line;
+  });
+  s.on("watch:board", ({ id, lines }: { id: string; lines: Stroke[] }) => {
+    const b = watched(id);
+    if (b) b.lines = lines;
   });
   s.on("closed", (_: string, why?: string) =>
     set({ state: undefined, closed: why === "kicked" ? "kicked" : "closed" }),
