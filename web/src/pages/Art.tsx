@@ -83,7 +83,7 @@ export function Art() {
           <AButton onClick={() => share(a.mode, a.board, a.theme || "", t)}>{t("share")}</AButton>
           <Button onClick={() => download(a.board)}>{t("download")}</Button>
         </div>
-        {a.feedback && <FeedbackView f={a.feedback} />}
+        {a.feedback && <FeedbackView f={a.feedback} idea={!!a.board.idea} />}
         {session && !a.hidden && (
           <div>
             <button

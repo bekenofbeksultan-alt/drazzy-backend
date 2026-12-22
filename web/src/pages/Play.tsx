@@ -124,13 +124,15 @@ function Game({ state }: { state: State }) {
   }
   const waiting = hints.length < asked;
   const from = board!.cuts.at(-1) || 0;
+  const about = board!.idea || state.theme?.text;
   return (
     <main className="game">
       <div className="game-prompt">
         {phase === "twist" && board!.twist ? (
           <Twist text={board!.twist.text} id={board!.id} />
         ) : null}
-        <h1 className={phase === "create" ? "headline" : "title"} lang={tongue(state.theme?.text)}>{state.theme?.text}</h1>
+        <h1 className={phase === "create" ? "headline" : "title"} lang={tongue(about)}>{about}</h1>
+        {phase === "create" && board!.question && <Voice>{board!.question.text}</Voice>}
         {phase === "swap" && <p className="meta">{t("startedLike")}</p>}
         {full && <p className="error" role="alert">{t("limit")}</p>}
       </div>

@@ -6,6 +6,7 @@ import { PixelArt } from "../fx/PixelArt.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { api, useSession } from "../net/session.ts";
 import { useAccount } from "../ui/Account.tsx";
+import { IdeaStart } from "../ui/Idea.tsx";
 import { AButton, Avatar, Button, Icon, Page, PinInput, Voice, Xp } from "../ui/index.tsx";
 import type { PassportData } from "./Passport.tsx";
 import { useSolo } from "./Solo.tsx";
@@ -55,6 +56,7 @@ export function Hub() {
           </div>
         )}
       </section>
+      <section className="panel"><IdeaStart /></section>
       {daily && (
         <section className="panel daily">
           <div>

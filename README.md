@@ -1,5 +1,10 @@
 # DRAZZY • творческая игра с ИИ-ведущим
-ИИ придумывает темы и повороты, рисуют только люди. Node 24, npm, один процесс: сервер отдаёт и API, и интерфейс из `web/dist`.
+Тема хакатона: «Подарок творчеству».
+
+Проблема: у человека есть идея, но он не знает, с чего начать, или думает, что не умеет рисовать. ИИ часто делает работу вместо него.
+Решение: человек записывает свою идею и рисует её сам. ИИ задаёт вопрос и даёт неожиданный поворот. В конце остаётся карточка идеи с первым шагом.
+
+Node 24, npm, один процесс: сервер отдаёт и API, и интерфейс из `web/dist`.
 Windows: распакуйте архив и запустите start.cmd. Или выполните вручную:
 ```sh
 npm ci --ignore-scripts
@@ -62,6 +67,7 @@ s.emit('create',{mode:'chaos',seconds:60})
 * В gift и chaos vote принимает {nomination: original|transform|improv, board}, до 60 секунд. В battle и team покажите gallery [{id,lines}]. Отправьте vote с id непустой чужой работы. Голос один, до 30 секунд. После voted или done заблокируйте кнопку. При равенстве голосов несколько победителей, если голосов нет, список пуст.
 * done → results {id,mode,theme,players,boards,scores,winners,xp}. boards содержат lines с uid и cuts для повтора. XP за участие с рисунком 10 и по 5 за победу. feedback с id холста один раз на игрока в done, ответ feedback. leave без аргументов в лобби или done. closed означает выход или закрытие комнаты. Результат доступен в комнате 10 минут и остаётся в SQLite.
 * 2.2: create принимает demo:true (20 с на ход, если не заданы seconds или rounds). Судья в chaos, gift и duo получает state.spectator (холсты без авторов, пока идёт рисование), watch:stroke {board,index,...линия} и watch:board {id,lines} после отмены.
+* Свои идеи: create с ideas:true (solo, gift, chaos; в solo ещё idea с текстом 3–100 символов). В лобби игрок отправляет idea со строкой, ответ об ошибке invalid idea. В board приходят idea и question, в state ideas и myIdea. Кто не записал идею, получает тему от ИИ.
 * reaction с 👏 💡 🔥 ❤️ 😂 не чаще раза в 1,5 с, всем приходит {emoji,at}. replay с id холста в done не чаще раза в секунду, ответ {board,svg}; показывайте как изображение, не через innerHTML. Скрытые работы недоступны. rematch: ведущий в done открывает лобби заново. results.recap: {playersWithStrokes,jointWorks,totalStrokes,continued}, в играх до 2.2 отсутствует.
 * Ошибки invalid (room, full, started, name, few, offline, stroke, limit, vote, hint, feedback), connect_error. При storage снимок доступен в комнате, но запись в БД не состоялась.
 ## Границы демонстрации

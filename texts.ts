@@ -249,3 +249,104 @@ export function quest(n: number, lang: Lang) {
 export const day = () => new Date().toISOString().slice(0, 10);
 export const daily = (lang: Lang) =>
   quest(((Math.floor(Date.now() / 86400000) * 7) % 25) + 1, lang);
+
+/** Shown as the theme of a room where everybody has an idea of their own. */
+export const ideaTheme: Record<Lang, string> = {
+  ru: "Наши идеи",
+  kk: "Біздің идеялар",
+  en: "Our ideas",
+};
+/** Fallback prompts for players' own ideas. The card asks, it does not pretend to have looked. */
+export const ideas: Record<
+  Lang,
+  {
+    question: string[];
+    twist: string[];
+    card: (idea: string, twist?: string) => Feedback["parts"];
+  }
+> = {
+  ru: {
+    question: [
+      "Кто первым скажет тебе за это спасибо?",
+      "Что человек увидит в первую секунду?",
+      "Какую одну деталь нельзя убрать?",
+      "Как люди обходятся без этого сейчас?",
+      "Что должно почувствоваться, когда это заработает?",
+      "Где это появится в первый раз?",
+    ],
+    twist: [
+      "Денег нет совсем. Покажи, как это работает из того, что под рукой.",
+      "Пришло в сто раз больше людей, чем ждали. Что меняется?",
+      "Этим хочет пользоваться человек, который не видит. Помоги ему.",
+      "Электричество отключили на неделю. Идея должна жить.",
+      "Место уменьшилось до одного квадратного метра. Что останется?",
+      "Первый посетитель ушёл через минуту. Что его задержит?",
+      "Это переезжает в степь, за сто километров от города.",
+    ],
+    card: (idea, twist) => ({
+      interesting: `«${idea}». Допиши одной фразой: для кого это и что у него изменится?`,
+      adapted: twist
+        ? `Условие было таким: «${twist}» Что из нового на рисунке стоит оставить, даже если условие исчезнет?`
+        : "Сравни первую линию и последнюю. Что в идее стало яснее?",
+      improve:
+        "Покажи рисунок трём людям и ничего не объясняй. Запиши, что они поняли сами.",
+      next: "Расскажи идею одному человеку за 30 секунд",
+    }),
+  },
+  kk: {
+    question: [
+      "Бұл үшін саған ең бірінші кім рақмет айтады?",
+      "Адам алғашқы секундта не көреді?",
+      "Қай бөлшекті алып тастауға болмайды?",
+      "Адамдар қазір бұлсыз қалай күн көріп жүр?",
+      "Бұл іске қосылғанда қандай сезім пайда болуы керек?",
+      "Бұл ең алғаш қай жерде пайда болады?",
+    ],
+    twist: [
+      "Ақша мүлде жоқ. Қолда бар нәрсемен қалай жұмыс істейтінін көрсет.",
+      "Күткеннен жүз есе көп адам келді. Не өзгереді?",
+      "Мұны көзі көрмейтін адам қолданғысы келеді. Оған көмектес.",
+      "Жарық бір аптаға өшті. Идея өмір сүре беруі керек.",
+      "Орын бір шаршы метрге дейін кішірейді. Не қалады?",
+      "Алғашқы келуші бір минуттан кейін кетіп қалды. Оны не ұстап қалады?",
+      "Бұл қаладан жүз шақырым жердегі далаға көшеді.",
+    ],
+    card: (idea, twist) => ({
+      interesting: `«${idea}». Бір сөйлеммен толықтыр: бұл кімге арналған және оның өмірінде не өзгереді?`,
+      adapted: twist
+        ? `Шарт мынадай болды: «${twist}» Шарт жоғалса да, суреттегі қай жаңалықты қалдырған жөн?`
+        : "Бірінші сызық пен соңғысын салыстыр. Идеяда не айқындалды?",
+      improve:
+        "Суретті үш адамға көрсет, ештеңе түсіндірме. Олардың өздері не түсінгенін жазып ал.",
+      next: "Идеяңды бір адамға 30 секундта айтып бер",
+    }),
+  },
+  en: {
+    question: [
+      "Who will be the first to thank you for this?",
+      "What does a person see in the first second?",
+      "Which one detail can never be removed?",
+      "How do people manage without it now?",
+      "What should it feel like once it works?",
+      "Where will it appear for the first time?",
+    ],
+    twist: [
+      "There is no money at all. Show how it works with what is at hand.",
+      "A hundred times more people came than expected. What changes?",
+      "Somebody who cannot see wants to use it. Help them.",
+      "The power is out for a week. The idea has to live on.",
+      "The space shrank to one square metre. What stays?",
+      "The first visitor left after a minute. What would keep them?",
+      "It moves to the steppe, a hundred kilometres from the city.",
+    ],
+    card: (idea, twist) => ({
+      interesting: `“${idea}”. Finish it in one sentence: who is it for, and what changes for them?`,
+      adapted: twist
+        ? `The condition was: “${twist}” Which new part of the drawing is worth keeping even without it?`
+        : "Compare the first line with the last. What became clearer?",
+      improve:
+        "Show the drawing to three people and explain nothing. Write down what they understood.",
+      next: "Tell one person the idea in 30 seconds",
+    }),
+  },
+};

@@ -1,0 +1,26 @@
+/* Players' own ideas. */
+.idea-start { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; }
+.idea-start input { height: 56px; font-size: 18px; }
+.idea-start input::placeholder { color: var(--secondary); opacity: 1; }
+.hero-actions .hero-idea { width: 100%; }
+.idea-card, .idea-card header { display: grid; gap: var(--md); }
+.idea-card { gap: var(--lg); }
+.idea-grow { display: grid; gap: var(--lg); align-items: center; }
+.idea-steps { display: grid; gap: var(--md); }
+.idea-steps li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--md); align-items: center; padding: var(--sm); border-radius: 4px; opacity: 0.4; transition: opacity 400ms, background 400ms; }
+.idea-steps [data-past="true"] { opacity: 0.75; }
+.idea-steps [data-now="true"] { opacity: 1; background: var(--primary-deep); }
+@media (min-width: 700px) { .idea-grow { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } }
+/* Three drawings pinned beside what people say, not three cards. */
+.problem { padding: var(--xxl) 0; }
+.problem ul { display: grid; gap: var(--xl); margin-top: var(--xl); }
+.problem li { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--lg); align-items: center; }
+.problem li > :first-child { grid-row: span 2; width: 100%; background: var(--canvas); border: 6px solid var(--canvas); transform: rotate(-3deg); }
+.problem li:nth-child(2) > :first-child { transform: rotate(2deg); }
+.problem h3 { font: 700 min(26px, 5.4vw)/1.25 var(--voice); align-self: end; }
+.problem p { color: var(--secondary); font-size: 18px; line-height: 1.5; max-width: 34em; align-self: start; margin-top: var(--sm); }
+@media (min-width: 900px) {
+  .problem li { grid-template-columns: 150px minmax(0, 1fr); }
+  .problem li:nth-child(2) { margin-left: 14%; }
+  .problem li:nth-child(3) { margin-left: 5%; }
+}

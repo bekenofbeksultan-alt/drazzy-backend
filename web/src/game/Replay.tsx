@@ -15,14 +15,17 @@ type Props = {
   bare?: boolean;
   /** What each step means, shown under the canvas. */
   caption?: boolean;
+  /** Told which round is being drawn. */
+  onStep?: (step: number) => void;
 
 };
 /** Plays a drawing back stroke by stroke, round by round. */
-export function Replay({ mode, board, theme, label, loop, caption = true, bare, id }: Props) {
+export function Replay({ mode, board, theme, label, loop, caption = true, bare, id, onStep }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLCanvasElement>(null);
   const list = steps(mode, board);
   const [step, setStep] = useState(0);
+  useEffect(() => onStep?.(step), [step]);
   const [run, setRun] = useState({ from: 0, single: false, n: 0 });
   useEffect(() => setRun((r) => ({ from: 0, single: false, n: r.n + 1 })), [id]);
   useEffect(() => {
@@ -65,7 +68,7 @@ export function Replay({ mode, board, theme, label, loop, caption = true, bare, 
     };
   }, [run, id]);
   const now = list[Math.min(step, list.length - 1)];
-  const said = now.kind === "create" ? theme : now.kind === "twist" ? board.twist?.text : undefined;
+  const said = now.kind === "create" ? board.idea || theme : now.kind === "twist" ? board.twist?.text : undefined;
   if (bare) return <canvas ref={ref} className="drawing" role="img" aria-label={label} />;
   return (
     <div className="replay">

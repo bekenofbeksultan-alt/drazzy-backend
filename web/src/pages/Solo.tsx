@@ -6,7 +6,7 @@ import { api, getSession, useSession } from "../net/session.ts";
 import { Identity } from "../ui/Identity.tsx";
 import { AButton, Button, Dialog, Icon, Loading, Page, explain } from "../ui/index.tsx";
 import { picture } from "./Hub.tsx";
-type Start = { quest?: number; daily?: boolean };
+type Start = { quest?: number; daily?: boolean; idea?: string };
 /** Starts a solo game, asking for a nickname first when there is none. */
 export function useSolo() {
   const { t, lang } = useI18n();
@@ -17,6 +17,7 @@ export function useSolo() {
     const { code } = await enter("create", {
       mode: "solo",
       ...start,
+      ideas: !!start.idea,
       level: start.quest ? Math.min(2, Math.floor((start.quest - 1) / 5)) : 1,
       rounds: { create: 120, swap: 120, twist: 120 },
       lang,
@@ -31,7 +32,7 @@ export function useSolo() {
       <>
         {error && <p className="banner" role="alert">{error}</p>}
         {asked && (
-          <Dialog title="Solo Quest" onClose={() => setAsked(null)}>
+          <Dialog title={asked.idea || "Solo Quest"} onClose={() => setAsked(null)}>
             <Identity action={t("start")} onDone={() => run(asked)} />
           </Dialog>
         )}

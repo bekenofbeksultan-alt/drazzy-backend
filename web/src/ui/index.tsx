@@ -100,7 +100,7 @@ export function RoundLabel({ state }: { state: State }) {
       ? ["create", "swap", "twist"]
       : state.mode === "gift"
         ? ["create", "swap"]
-        : state.quest || state.daily
+        : state.quest || state.daily || (state.mode === "solo" && state.ideas)
           ? ["create", "twist"]
           : ["create"];
   const i = list.indexOf(state.phase);

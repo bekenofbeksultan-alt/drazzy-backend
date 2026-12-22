@@ -13,7 +13,8 @@ import { Painter } from "../game/painter.ts";
 import { Replay } from "../game/Replay.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { useSession } from "../net/session.ts";
-import { AButton, Avatar, Icon, Page, PinInput } from "../ui/index.tsx";
+import { IdeaStart } from "../ui/Idea.tsx";
+import { AButton, Avatar, Button, Icon, Page, PinInput } from "../ui/index.tsx";
 import { modeCards } from "./Hub.tsx";
 export function Landing() {
   const { t } = useI18n();
@@ -40,13 +41,15 @@ export function Landing() {
           </div>
         </div>
         <div className="hero-actions">
-          <Reveal i={10}><AButton onClick={start}>{startText}</AButton></Reveal>
-          <Reveal i={12} className="hero-pin">
+          <Reveal i={6} className="hero-idea"><IdeaStart /></Reveal>
+          <Reveal i={8}><Button onClick={start}>{startText}</Button></Reveal>
+          <Reveal i={9} className="hero-pin">
             <p className="caps">{t("havePin")}</p>
             <PinInput onDone={(pin) => go("/join/" + pin)} />
           </Reveal>
         </div>
       </section>
+      <Problem />
       <Story />
       <Facts />
       <Gallery />
@@ -74,6 +77,24 @@ export function Landing() {
         <Reveal i={4}><AButton onClick={start}>{startText}</AButton></Reveal>
       </section>
     </Page>
+  );
+}
+/** What stops people from starting, and how the game answers it. */
+function Problem() {
+  const { t } = useI18n();
+  return (
+    <section className="problem">
+      <Rise className="big-title" text={t("problemTitle")} />
+      <ul>
+        {([["problem1", "answer1"], ["problem2", "answer2"], ["problem3", "answer3"]] as const).map(([p, a], i) => (
+          <Reveal as="li" key={p} i={i * 2}>
+            <Drawing lines={samples[[0, 3, 5][i]].lines} label="" />
+            <h3>{t(p)}</h3>
+            <p>{t(a)}</p>
+          </Reveal>
+        ))}
+      </ul>
+    </section>
   );
 }
 const acts = [

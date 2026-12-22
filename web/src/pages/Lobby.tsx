@@ -8,6 +8,7 @@ import { Painter } from "../game/painter.ts";
 import { Surface } from "../game/Surface.tsx";
 import { useOrigin } from "../net/link.ts";
 import { on, quit, send } from "../net/room.ts";
+import { IdeaLobby } from "../ui/Idea.tsx";
 import { AButton, Avatar, Button, Dialog, IconButton, Led, Page, Pin, explain } from "../ui/index.tsx";
 export function Qr({ text }: { text: string }) {
   const [svg, setSvg] = useState("");
@@ -127,6 +128,7 @@ export function Lobby({ state }: { state: State }) {
           </h2>
           <Button onClick={() => setInviting(true)}>{t("invite")}</Button>
         </div>
+        {state.ideas && <IdeaLobby state={state} />}
         <PlayerList state={state} />
         {host ? (
           <>

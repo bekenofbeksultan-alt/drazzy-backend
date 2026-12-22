@@ -48,6 +48,10 @@ export type Board = {
   lines: Stroke[];
   cuts: number[];
   twist?: Prompt;
+  /** What the first author wants to bring to life, in their own words. */
+  idea?: string;
+  /** The question the AI asked about the idea. */
+  question?: Prompt;
   hidden?: boolean;
 };
 export type GalleryItem = Board & {
@@ -103,6 +107,9 @@ export type State = {
   /** All boards while they are being drawn, only for a watching judge. */
   spectator?: Board[];
   demo?: boolean;
+  /** Everybody brings an idea of their own instead of a theme from the AI. */
+  ideas?: boolean;
+  myIdea?: string;
   hints: number;
   extends: number;
   twists?: { uid: string; text: string }[];
@@ -145,6 +152,10 @@ export function steps(mode: Mode, board: Board): Step[] {
     };
   });
 }
+/** Modes where every player starts a board of their own. */
+export const hasIdeas = (mode: Mode) =>
+  mode === "solo" || mode === "gift" || mode === "chaos";
+export const IDEA_MAX = 100;
 export const levelOf = (xp: number) => Math.floor(Math.sqrt(xp / 20)) + 1;
 /** Progress inside the current level, 0..1. */
 export function levelProgress(xp: number) {

@@ -2,10 +2,12 @@ import { serialize, deserialize } from "node:v8";
 import { createServer } from "node:http";
 import { randomInt, randomUUID } from "node:crypto";
 import { Server, type Socket } from "socket.io";
-import { accounts, dailyReward, type User } from "./account.ts";
+import { accounts, dailyReward, isRude, type User } from "./account.ts";
 import { director, line, render, souvenir, type Line } from "./art.ts";
-import { daily, quest } from "./texts.ts";
+import { daily, ideaTheme, quest } from "./texts.ts";
 import {
+  IDEA_MAX,
+  hasIdeas,
   judged,
   langs,
   modes,
@@ -47,6 +49,8 @@ type Room = {
   quest?: number;
   daily?: boolean;
   demo?: boolean;
+  /** uid → idea, present when players bring their own. */
+  ideas?: Map<string, string>;
   boards: Board[];
   /** Board order in the reveal, shuffled so position does not give away authors. */
   order: number[];
@@ -75,6 +79,12 @@ const LINES = 900,
   LOBBY = 1800000,
   DONE = 600000,
   WATCHERS = 10;
+/** A clean one-line idea, or nothing when it cannot be used. */
+function cleanIdea(v: unknown) {
+  if (typeof v !== "string" || v.length > 1000) return;
+  const text = v.replace(/[\p{C}\s]+/gu, " ").trim();
+  if (text.length >= 3 && text.length <= IDEA_MAX && !isRude(text)) return text;
+}
 const isSeconds = (v: unknown): v is number =>
   Number.isInteger(v) && (v as number) >= 5 && (v as number) <= 300;
 export function app(
@@ -204,6 +214,8 @@ export function app(
           ? r.boards.map(publicBoard)
           : undefined,
       demo: r.demo,
+      ideas: !!r.ideas,
+      myIdea: r.ideas?.get(id),
       hints: HINTS - (r.hint.get(id) || 0),
       extends: r.mode === "solo" ? EXTENDS - r.extends : 0,
       twists:
@@ -215,7 +227,9 @@ export function app(
         ? r.order.map((k): GalleryItem => {
             const b = r.boards[k];
             return {
-              ...publicBoard(b.hidden ? { ...b, lines: [], cuts: [] } : b),
+              ...publicBoard(b.hidden
+                  ? { id: b.id, hidden: true, lines: [], cuts: [] }
+                  : b),
               own: nominated(r)
                 ? mine.includes(b.id)
                 : player && r.players.indexOf(id) % r.boards.length === k,
@@ -446,7 +460,8 @@ export function app(
       r.boards.map(async (b) => {
         b.twist ||= await ai("twist", {
           image: render(b.lines),
-          theme: r.theme?.text,
+          theme: b.idea || r.theme?.text,
+          idea: !!b.idea,
           level: r.level,
           lang: r.lang,
         });
@@ -466,7 +481,8 @@ export function app(
     if (r.phase === "create" && nominated(r)) return phase(r, "swap", 1);
     if (
       (r.phase === "swap" && r.mode === "chaos") ||
-      (r.phase === "create" && (r.quest || r.daily))
+      (r.phase === "create" &&
+        (r.quest || r.daily || (r.mode === "solo" && r.ideas)))
     )
       return twist(r);
     if (nominated(r)) return reveal(r);
@@ -645,6 +661,9 @@ export function app(
             v.quest < 1 ||
             v.quest > users.get(id)!.quest + 1)) ||
         (v.daily && !solo) ||
+        (v.ideas && (!hasIdeas(mode) || v.quest || v.daily)) ||
+        // Alone there is no lobby to write the idea in.
+        (v.ideas && solo && !cleanIdea(v.idea)) ||
         rooms.size >= 100
       )
         return fail();
@@ -670,6 +689,9 @@ export function app(
         quest: v.quest,
         daily: v.daily ? true : undefined,
         demo: demo || undefined,
+        ideas: v.ideas
+          ? new Map(solo ? [[id, cleanIdea(v.idea)!]] : [])
+          : undefined,
         phase: "lobby",
         players: [],
         watchers: [],
@@ -747,6 +769,16 @@ export function app(
       else r.ready.add(id);
       sync(r);
     });
+    s.on("idea", (v) => {
+      const r = current();
+      if (!r?.ideas || r.phase !== "lobby" || !r.players.includes(id))
+        return fail();
+      const text = cleanIdea(v);
+      if (!text) return fail("idea");
+      r.ideas.set(id, text);
+      r.ready.add(id);
+      sync(r);
+    });
     hosted("kick", (r, who) => {
       if (r.phase !== "lobby" || who === id || !r.players.includes(who))
         return fail();
@@ -761,7 +793,10 @@ export function app(
       r.phase = "thinking";
       r.deadline = 0;
       sync(r);
-      const text = r.quest
+      const own = r.ideas;
+      const text = own
+        ? (r.mode === "solo" && own.get(id)) || ideaTheme[r.lang]
+        : r.quest
         ? quest(r.quest, r.lang)
         : r.daily
           ? daily(r.lang)
@@ -775,13 +810,26 @@ export function app(
             level: r.level,
             lang: r.lang,
           });
+      // Somebody without an idea of their own gets a theme from the AI.
+      const starts =
+        own &&
+        (await Promise.all(
+          r.players.map(async (x) => {
+            const ask = { level: r.level, lang: r.lang, topics: r.topics };
+            const idea = own.get(x) || (await ai("theme", ask)).text;
+            return {
+              idea,
+              question: await ai("question", { ...ask, theme: idea }),
+            };
+          }),
+        ));
       if (rooms.get(r.code) !== r) return;
       r.boards = Array.from(
         {
           length:
             r.mode === "team" ? 2 : r.mode === "duo" ? 1 : r.players.length,
         },
-        () => ({ id: randomUUID(), lines: [], cuts: [] }),
+        (_, i) => ({ id: randomUUID(), lines: [], cuts: [], ...starts?.[i] }),
       );
       phase(r, "create");
     });
@@ -844,6 +892,7 @@ export function app(
         results: undefined,
         ticket: randomUUID(),
       });
+      r.ideas?.clear();
       for (const c of [r.touched, r.assign, r.ready, r.gone, r.hint, r.votes])
         c.clear();
       clock(r, LOBBY, () => remove(r));
@@ -891,7 +940,7 @@ export function app(
       let svg = postcards.get(b);
       if (!svg) {
         const names = new Map(r.results.players.map((p) => [p.id, p.name]));
-        svg = souvenir(b.lines, names, r.theme?.text || "DRAZZY");
+        svg = souvenir(b.lines, names, b.idea || r.theme?.text || "DRAZZY");
         postcards.set(b, svg);
       }
       s.emit("replay", { board: b.id, svg });
@@ -1027,7 +1076,8 @@ export function app(
       const p = r.phase,
         answer = await ai("hint", {
           image: render(b.lines),
-          theme: r.theme?.text,
+          theme: b.idea || r.theme?.text,
+          idea: !!b.idea,
           twist: b.twist?.text,
           lang: langs.includes(lang) ? lang : r.lang,
         });
@@ -1043,7 +1093,8 @@ export function app(
       r.hint.set(key, 1);
       const answer = await ai("feedback", {
         image: render(b.lines),
-        theme: r.theme?.text,
+        theme: b.idea || r.theme?.text,
+        idea: !!b.idea,
         twist: b.twist?.text,
         lang: langs.includes(v?.lang) ? v.lang : r.lang,
       });

@@ -8,6 +8,7 @@ import "@fontsource/press-start-2p/400.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/motion.css";
+import "./styles/ideas.css";
 import { I18n, useI18n } from "./i18n/index.tsx";
 import { refresh } from "./net/session.ts";
 import { startTilt } from "./fx/motion.tsx";

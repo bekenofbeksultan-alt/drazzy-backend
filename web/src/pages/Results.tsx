@@ -7,6 +7,7 @@ import { share } from "../game/share.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { on, quit, room, send, useRoom } from "../net/room.ts";
 import { api, useSession } from "../net/session.ts";
+import { IdeaCard } from "../ui/Idea.tsx";
 import { Postcard } from "../ui/Postcard.tsx";
 import { Reactions } from "../ui/Reactions.tsx";
 import { Confetti } from "../ui/Confetti.tsx";
@@ -35,6 +36,7 @@ export function Awards({ results, only }: { results: Data; only?: number }) {
           <li key={board} className="panel">
             <Drawing lines={b.lines} label={results.theme?.text || ""} scale={2} />
             <div className="stack">
+              {b.idea && <p className="lead">{b.idea}</p>}
               {keys.map((key) => <h2 key={key} className="headline">{t(key)}</h2>)}
               <p className="meta">{t(authors(results, b).length > 1 ? "coCreated" : "createdBy")}</p>
               <People list={authors(results, b)} />
@@ -60,18 +62,18 @@ export function RecapView({ results: { recap } }: { results: Data }) {
     </ul>
   );
 }
-export function FeedbackView({ f }: { f: Feedback }) {
+export function FeedbackView({ f, idea }: { f: Feedback; idea?: boolean }) {
   const { t } = useI18n();
   return (
     <section className="feedback">
       <h2 className="headline ai">{t(f.source === "local" ? "aiQuestions" : "aiFeedback")}</h2>
-      <h3 className="caps">{t("fbInteresting")}</h3>
+      <h3 className="caps">{t(idea ? "ideaEssence" : "fbInteresting")}</h3>
       <p className="lead">{f.parts.interesting}</p>
-      <h3 className="caps">{t("fbAdapted")}</h3>
+      <h3 className="caps">{t(idea ? "ideaGrowth" : "fbAdapted")}</h3>
       <p className="lead">{f.parts.adapted}</p>
-      <h3 className="caps">{t("fbImprove")}</h3>
+      <h3 className="caps">{t(idea ? "ideaCheck" : "fbImprove")}</h3>
       <p className="lead">{f.parts.improve}</p>
-      <h3 className="caps">{t("fbNext")}</h3>
+      <h3 className="caps">{t(idea ? "ideaStep" : "fbNext")}</h3>
       <Voice>{f.parts.next}</Voice>
     </section>
   );
@@ -112,7 +114,10 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
   const works = r.boards.filter((b) => b.lines.length && !b.hidden);
   const mine = works.filter((b) => b.lines.some((l) => l.uid === user?.id));
   // The drawing where this player met the twist tells the most.
+  // With ideas every board belongs to the player with the same number.
+  const own = r.boards[r.players.findIndex((p) => p.id === user?.id)];
   const best =
+    (own?.idea && works.includes(own) && own) ||
     mine.find((b) => steps(r.mode, b).some((s) => s.kind === "twist" && s.uids.includes(user!.id))) || mine[0];
   const feedback = useFeedback(best);
   const solo = r.mode === "solo";
@@ -123,7 +128,7 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
     if (asked && inLobby) go("/room/" + pin, { replace: true });
   }, [asked, inLobby]);
   function again() {
-    if (solo) return void quit().then(() => go("/solo"));
+    if (solo) return void quit().then(() => go(best?.idea ? "/" : "/solo"));
     // The room lives ten minutes after the game; later a new one is needed.
     if (room().state?.code !== pin) return go("/room/new?mode=" + r.mode);
     setAsked(true);
@@ -134,7 +139,7 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
     <Page className="results">
       {!!r.nominations.length && !calm() && <Confetti />}
       <Rise as="h1" className="display" text={t("resultsTitle")} />
-      {r.theme && <Voice>{r.theme.text}</Voice>}
+      {best?.idea ? <IdeaCard mode={r.mode} board={best} feedback={feedback} /> : r.theme && <Voice>{r.theme.text}</Voice>}
       {!works.length && <p className="lead">{t("nothingDrawn")}</p>}
       {!!r.nominations.length && <Awards results={r} />}
       {!solo && <RecapView results={r} />}
@@ -149,8 +154,8 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
             </div>
           )}
           <div className="row">
-            <AButton onClick={again}>{t(solo ? "nextQuest" : "playAgain")}</AButton>
-            {best && <Button onClick={() => share(r.mode, best, r.theme?.text || "", t)}>{t("share")}</Button>}
+            <AButton onClick={again}>{t(solo ? (best?.idea ? "ideaNew" : "nextQuest") : "playAgain")}</AButton>
+            {best && <Button onClick={() => share(r.mode, best, best.idea || r.theme?.text || "", t)}>{t("share")}</Button>}
             {open && !!works.length && <Button onClick={() => setGift(true)}>{t("postcardGet")}</Button>}
           </div>
           {!solo && (
@@ -166,7 +171,7 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
             </div>
           )}
         </section>
-        {best &&
+        {best && !best.idea &&
           (feedback === "late" ? (
             <p className="lead">{t("fbLate")}</p>
           ) : feedback ? (

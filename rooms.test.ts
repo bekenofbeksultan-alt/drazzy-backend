@@ -187,6 +187,72 @@ test("2.2: a watching judge, undo, postcard with fill and eraser", async (t) => 
   assert.equal(await players[0].ask("replay", board, "invalid"), "replay");
 });
 
+test("ideas: everyone starts with their own, others continue it", async (t) => {
+  const { screen, players } = await chaos(t, 3, { ideas: true });
+  assert.equal(await players[0].ask("idea", "ab", "invalid"), "idea");
+  assert.equal(await players[0].ask("idea", "x".repeat(101), "invalid"), "idea");
+  await screen.ask("idea", "Not a player", "invalid");
+  for (const i of [0, 1]) {
+    players[i].s.emit("idea", `  Idea\n number  ${i} `);
+    await players[i].until(() => players[i].state.myIdea);
+  }
+  assert.equal(players[0].state.myIdea, "Idea number 0");
+  assert.equal(players[2].state.myIdea, undefined);
+  assert.equal(players[2].state.players[0].ready, true);
+  screen.s.emit("start");
+  await all(players, "create");
+  assert.equal(players[0].state.board.idea, "Idea number 0");
+  assert.ok(players[0].state.board.question.text);
+  // No idea written: the AI gives a theme.
+  assert.ok(players[2].state.board.idea);
+  await Promise.all(players.map((c) => c.draw()));
+  players.forEach((c) => c.submit());
+  await all(players, "swap");
+  assert.equal(players[0].state.board.idea, "Idea number 1");
+  for (const next of ["twist", "reveal"]) {
+    await Promise.all(players.map((c) => c.draw()));
+    players.forEach((c) => c.submit());
+    await all(players, next);
+  }
+  const hidden = players[0].state.gallery.find((b: any) => b.idea === "Idea number 1").id;
+  players[0].s.emit("report", hidden);
+  await players[0].until(() => players[0].state.gallery.some((b: any) => b.hidden));
+  assert.ok(!JSON.stringify(players[0].state.gallery).includes("Idea number 1"));
+  screen.s.emit("skip");
+  await all(players, "vote");
+  screen.s.emit("skip");
+  await all(players, "done");
+  const card = await players[0].ask("feedback", { id: players[0].state.results.boards[0].id, lang: "en" }, "feedback");
+  assert.match(card.parts.interesting, /Idea number 0/);
+  const { svg } = await players[0].ask("replay", players[0].state.results.boards[0].id, "replay");
+  assert.match(svg, /Idea number 0/);
+  players[0].s.emit("again");
+  await all(players, "lobby");
+  assert.equal(players[0].state.myIdea, undefined);
+});
+
+test("ideas: solo goes from the idea to a twist and is saved under its name", async (t) => {
+  const { guest, call } = await boot(t);
+  const a = await guest("Solo");
+  await a.ask("create", { mode: "solo", ideas: true }, "invalid");
+  await a.ask("create", { mode: "battle", ideas: true }, "invalid");
+  a.s.emit("create", { mode: "solo", ideas: true, idea: "Yurt <café>", seconds: 60 });
+  await a.phase("lobby");
+  a.s.emit("start");
+  await a.phase("create");
+  assert.equal(a.state.theme.text, "Yurt <café>");
+  await a.draw();
+  a.submit();
+  await a.phase("twist");
+  assert.ok(a.state.board.twist.text);
+  await a.draw();
+  a.submit();
+  await a.phase("done");
+  const id = a.state.results.boards[0].id;
+  assert.equal(((await (await call("/api/art/" + id)).json()) as any).theme, "Yurt <café>");
+  assert.match((await a.ask("replay", id, "replay")).svg, /Yurt &lt;café&gt;/);
+});
+
 test("raster: eraser restores what was there before the stage", () => {
   const r = new Raster();
   const at = (x: number, y: number) => [...r.bytes.slice((y * 512 + x) * 4, (y * 512 + x) * 4 + 3)];

@@ -41,6 +41,7 @@ const nameRule = /^(?=.{2,24}$)[\p{L}\p{N}_-]+(?: [\p{L}\p{N}_-]+)*$/u;
 const rude =
   /ху[йеяё]|пизд|бляд|бля$|еба[нлт]|ебуч|мудак|пидор|қотақ|котак|сігейін|fuck|shit|cunt|nigg|bitch/iu;
 export const dailyReward = 15;
+export const isRude = (text: string) => rude.test(text);
 /** null when the name is fine, otherwise the HTTP status to answer with. */
 export const badName = (name: unknown) =>
   typeof name !== "string" || !nameRule.test(name)
@@ -71,7 +72,7 @@ function describe(r: Results, i: number): Meta {
     s = steps(r.mode, b);
   return {
     mode: r.mode,
-    theme: r.theme?.text,
+    theme: b.idea || r.theme?.text,
     twist: b.twist?.text,
     steps: s.map(({ kind, uids }) => ({ kind, uids })),
     authors: [...new Set(s.flatMap((x) => x.uids))],
