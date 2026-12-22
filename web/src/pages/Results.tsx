@@ -67,6 +67,9 @@ export function FeedbackView({ f, idea }: { f: Feedback; idea?: boolean }) {
   return (
     <section className="feedback">
       <h2 className="headline ai">{t(f.source === "local" ? "aiQuestions" : "aiFeedback")}</h2>
+      {f.seen && <h3 className="caps">{t("ideaSeen")}</h3>}
+      {f.seen && <p className="lead idea-seen">{f.seen}</p>}
+      {f.seen && <p className="meta">{t("ideaSeenHint")}</p>}
       <h3 className="caps">{t(idea ? "ideaEssence" : "fbInteresting")}</h3>
       <p className="lead">{f.parts.interesting}</p>
       <h3 className="caps">{t(idea ? "ideaGrowth" : "fbAdapted")}</h3>
@@ -94,7 +97,7 @@ function useFeedback(board?: Board) {
         if (saved) setF(saved);
         else send("feedback", { id: board.id, lang });
       });
-    const timer = setTimeout(() => live && setF((v) => v || "late"), 10000);
+    const timer = setTimeout(() => live && setF((v) => v || "late"), 20000);
     return () => {
       live = false;
       off();

@@ -220,16 +220,19 @@ export function app(
       extends: r.mode === "solo" ? EXTENDS - r.extends : 0,
       twists:
         r.phase === "twist" && !player
-          ? [...r.assign].map(([uid, b]) => ({ uid, text: b.twist?.text || "" }))
+          ? [...r.assign].map(([uid, b]) => ({
+              uid,
+              text: b.twist?.text || "",
+            }))
           : undefined,
       reveal: r.phase === "reveal" ? r.reveal : undefined,
       gallery: show
         ? r.order.map((k): GalleryItem => {
             const b = r.boards[k];
             return {
-              ...publicBoard(b.hidden
-                  ? { id: b.id, hidden: true, lines: [], cuts: [] }
-                  : b),
+              ...publicBoard(
+                b.hidden ? { id: b.id, hidden: true, lines: [], cuts: [] } : b,
+              ),
               own: nominated(r)
                 ? mine.includes(b.id)
                 : player && r.players.indexOf(id) % r.boards.length === k,
@@ -284,9 +287,8 @@ export function app(
     clock(r, ms, () => (r.phase === "reveal" ? slide(r, 1) : void advance(r)));
   function award(r: Room) {
     const count = (b: Board, n?: string) =>
-      [...r.votes].filter(
-        ([k, v]) => v === b.id && (!n || k.endsWith("|" + n)),
-      ).length;
+      [...r.votes].filter(([k, v]) => v === b.id && (!n || k.endsWith("|" + n)))
+        .length;
     const shown = r.boards.filter((b) => b.lines.length && !b.hidden);
     const authors = (b: Board) => [...new Set(b.lines.map((l) => l.uid))];
     const won: Results["nominations"] = [];
@@ -336,8 +338,7 @@ export function app(
     r.hint.clear();
     const { scores, winners, nominations } = award(r);
     // Checked again here: two daily games could have been started at once.
-    const bonus =
-      r.daily && !db.dailyDone(r.players[0]) ? dailyReward : 0;
+    const bonus = r.daily && !db.dailyDone(r.players[0]) ? dailyReward : 0;
     const xp = new Map(
       r.players.map((id) => [
         id,
@@ -440,10 +441,8 @@ export function app(
     r.opens = 0;
     if (!nominated(r)) r.order = r.boards.map((_, i) => i);
     if (!voters(r).length) return finish(r);
-    clock(
-      r,
-      nominated(r) ? VOTE : 1000 * Math.min(30, r.seconds),
-      () => finish(r),
+    clock(r, nominated(r) ? VOTE : 1000 * Math.min(30, r.seconds), () =>
+      finish(r),
     );
     checkpoint(r);
     sync(r);
@@ -618,7 +617,8 @@ export function app(
       r.players.some(
         (x) =>
           x !== id &&
-          users.get(x)?.name.toLowerCase() === users.get(id)!.name.toLowerCase(),
+          users.get(x)?.name.toLowerCase() ===
+            users.get(id)!.name.toLowerCase(),
       );
     /** Room the player has to leave first. A game they walked out of is no
      *  obstacle: their drawings stay there, the seat stays marked as gone. */
@@ -637,7 +637,11 @@ export function app(
       const mode = v?.mode as Mode,
         demo = v?.demo === true,
         seconds = v?.seconds ?? (demo ? 20 : 120),
-        rounds = v?.rounds ?? { create: seconds, swap: seconds, twist: seconds },
+        rounds = v?.rounds ?? {
+          create: seconds,
+          swap: seconds,
+          twist: seconds,
+        },
         topics = v?.topics ?? [],
         level = v?.level ?? 1,
         lang = v?.lang ?? "ru",
@@ -797,12 +801,12 @@ export function app(
       const text = own
         ? (r.mode === "solo" && own.get(id)) || ideaTheme[r.lang]
         : r.quest
-        ? quest(r.quest, r.lang)
-        : r.daily
-          ? daily(r.lang)
-          : r.demo
-            ? demoTheme
-            : undefined;
+          ? quest(r.quest, r.lang)
+          : r.daily
+            ? daily(r.lang)
+            : r.demo
+              ? demoTheme
+              : undefined;
       r.theme = text
         ? { source: "local", text }
         : await ai("theme", {
@@ -914,11 +918,7 @@ export function app(
       lastReplay = 0;
     s.on("reaction", (emoji) => {
       const r = current();
-      if (
-        !r ||
-        !reactions.includes(emoji) ||
-        Date.now() - lastReaction < 1500
-      )
+      if (!r || !reactions.includes(emoji) || Date.now() - lastReaction < 1500)
         return fail("reaction");
       lastReaction = Date.now();
       present(r).forEach((x) =>
@@ -1000,7 +1000,9 @@ export function app(
       const g = b.lines[last].g;
       const undone = b.lines.filter(
         (l, i) =>
-          i >= from && l.uid === id && (g === undefined ? i === last : l.g === g),
+          i >= from &&
+          l.uid === id &&
+          (g === undefined ? i === last : l.g === g),
       );
       b.lines = b.lines.filter((l) => !undone.includes(l));
       dirty.add(r);
@@ -1091,13 +1093,20 @@ export function app(
       if (!r || r.phase !== "done" || !b || r.hint.has(key))
         return fail("feedback");
       r.hint.set(key, 1);
-      const answer = await ai("feedback", {
-        image: render(b.lines),
-        theme: b.idea || r.theme?.text,
-        idea: !!b.idea,
-        twist: b.twist?.text,
-        lang: langs.includes(v?.lang) ? v.lang : r.lang,
-      });
+      const image = render(b.lines),
+        lang = langs.includes(v?.lang) ? v.lang : r.lang;
+      const [answer, look] = await Promise.all([
+        ai("feedback", {
+          image,
+          theme: b.idea || r.theme?.text,
+          idea: !!b.idea,
+          twist: b.twist?.text,
+          lang,
+        }),
+        // Gets the picture alone: the idea has to be readable without words.
+        b.idea ? ai("look", { image, lang }) : undefined,
+      ]);
+      if (look?.source === "gemini") answer.seen = look.text;
       if (b.lines.some((l) => l.uid === id)) db.feedback(id, b.id, answer);
       s.emit("feedback", answer);
     });
@@ -1130,5 +1139,11 @@ export function app(
     },
   };
 }
-if (import.meta.main)
+if (import.meta.main) {
   app().io.httpServer.listen(Number(process.env.PORT || 3000));
+  console.log(
+    process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL
+      ? `Gemini: ${process.env.GEMINI_MODEL}. Check it with: npm run ai`
+      : "Gemini: off, prompts come from texts.ts. Fill in .env to turn it on.",
+  );
+}

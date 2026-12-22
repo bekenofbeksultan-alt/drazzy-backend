@@ -53,6 +53,8 @@ export const strings = {
   subjectAi: ["Темы от ИИ", "ЖИ тақырыптары", "Themes from the AI"],
   subjectHint: ["Каждый запишет свою идею в лобби, остальные помогут её развить.", "Әркім лоббиде өз идеясын жазады, қалғандары оны дамытуға көмектеседі.", "Everyone writes an idea in the lobby, the others help it grow."],
   ideaFirst: ["Идея", "Идея", "Idea"],
+  ideaSeen: ["Что ИИ увидел, не зная твоей идеи", "ЖИ идеяңды білмей не көрді", "What the AI saw without knowing your idea"],
+  ideaSeenHint: ["Совпало с задумкой? Если нет, какой детали не хватает?", "Ойыңмен сәйкес келді ме? Келмесе, қандай бөлшек жетіспейді?", "Does it match what you meant? If not, which detail is missing?"],
   ideaGrows: ["Как растёт идея", "Идея қалай өседі", "The idea growing"],
   createGame: ["Создать игру", "Ойын құру", "Create a game"],
   toHub: ["Играть", "Ойнау", "Play"],

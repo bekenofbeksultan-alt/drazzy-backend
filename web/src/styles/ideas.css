@@ -24,3 +24,4 @@
   .problem li:nth-child(2) { margin-left: 14%; }
   .problem li:nth-child(3) { margin-left: 5%; }
 }
+.idea-seen { padding-left: var(--md); border-left: 4px solid var(--tertiary); }

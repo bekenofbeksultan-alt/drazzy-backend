@@ -29,6 +29,8 @@ export type Phase =
 export type Rounds = { create: number; swap: number; twist: number };
 export type Prompt = { source: string; text: string };
 export type Feedback = Prompt & {
+  /** What the AI saw in the drawing without being told the idea. */
+  seen?: string;
   parts: { interesting: string; adapted: string; improve: string; next: string };
 };
 export type Person = {
