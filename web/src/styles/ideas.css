@@ -25,3 +25,46 @@
   .problem li:nth-child(3) { margin-left: 5%; }
 }
 .idea-seen { padding-left: var(--md); border-left: 4px solid var(--tertiary); }
+
+/* pen marks */
+.mark { position: relative; display: inline; }
+.hero-title .mark { display: inline-block; }
+.hero-title .rise { display: inline; }
+
+/* the working tablet */
+.tablet { position: relative; }
+.tablet-touch { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+.tablet .paint { cursor: pointer; }
+.tablet[data-mine="true"] .console-body { animation: none; }
+.surface-layer { position: relative; }
+.tablet .paint[data-ink] { animation: none; transform: scale(1.2); }
+.tablet-hint { min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--secondary); font-size: 14px; }
+
+/* ideas that draw themselves while the AI thinks */
+.sketching { width: 132px; overflow: visible; }
+.sketching path { fill: none; stroke: var(--on-surface); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; animation: sketch 5.4s ease-in-out infinite; }
+.sketching path:first-child { stroke: var(--tertiary-hover); }
+.sketching path:last-child { stroke: var(--primary); }
+@keyframes sketch { 0% { stroke-dashoffset: 1; opacity: 1; } 22% { stroke-dashoffset: 0; opacity: 1; } 30% { stroke-dashoffset: 0; opacity: 1; } 33.3%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* the AI looks over the drawing */
+.idea-grow .screen { position: relative; overflow: hidden; }
+.idea-grow[data-looking="true"] .screen::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 26%; background: linear-gradient(transparent, rgba(163, 138, 242, 0.38)); border-bottom: 3px solid var(--primary); animation: look 1.9s ease-in-out infinite alternate; }
+@keyframes look { from { transform: translateY(-100%); } to { transform: translateY(285%); } }
+.typed-rest { visibility: hidden; }
+
+/* other people's hands on a shared canvas */
+.peer { position: absolute; z-index: 1; pointer-events: none; transition: left 90ms linear, top 90ms linear, opacity 500ms; }
+.peer[data-idle="true"] { opacity: 0.35; }
+.peer > svg { display: block; fill: var(--primary-deep); stroke: var(--on-surface); stroke-width: 1.5; }
+.peer > span { position: absolute; left: 14px; top: 16px; display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 2px; border-radius: 12px; background: var(--primary-deep); color: var(--on-surface); font: 700 12px/20px var(--reading); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sketching path { animation: none; }
+  .sketching path:first-child { opacity: 1; stroke-dashoffset: 0; }
+  .idea-grow[data-looking="true"] .screen::after { animation: none; display: none; }
+  .peer { transition: none; }
+}
+.hero-title .mark { margin-right: 10px; }
+.stage > .loading { flex: 1; align-items: center; justify-content: center; min-height: 60dvh; text-align: center; font-size: 18px; }
+.stage > .loading .sketching { width: 200px; }

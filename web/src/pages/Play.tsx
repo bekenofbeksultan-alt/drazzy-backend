@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { Prompt, State } from "../../../shared/protocol.ts";
+import { SIDE } from "../../../shared/raster.ts";
 import { Easel, inks, sizes, type Pen } from "../game/easel.ts";
 import { Surface } from "../game/Surface.tsx";
 import { tongue, useI18n } from "../i18n/index.tsx";
@@ -78,6 +79,21 @@ function Twist({ text, id }: { text: string; id: string }) {
     <Voice>{text}</Voice>
   );
 }
+/** The hand of another player: follows their strokes and fades when they stop. */
+function Peer({ name, avatar, x, y, n }: { name: string; avatar: number; x: number; y: number; n: number }) {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    setIdle(false);
+    const timer = setTimeout(setIdle, 1800, true);
+    return () => clearTimeout(timer);
+  }, [n]);
+  return (
+    <div className="peer" data-idle={idle} aria-hidden="true" style={{ left: (x / SIDE) * 100 + "%", top: (y / SIDE) * 100 + "%" }}>
+      <svg width="20" height="22" viewBox="0 0 20 22"><path d="M2 2L18 10L10.500 12.500L7 20Z" /></svg>
+      <span><Avatar n={avatar} size={20} />{name}</span>
+    </div>
+  );
+}
 function Game({ state }: { state: State }) {
   const { t, lang } = useI18n();
   const { board, phase } = state;
@@ -90,10 +106,12 @@ function Game({ state }: { state: State }) {
   const [hints, setHints] = useState<Prompt[]>([]);
   const [hinting, setHinting] = useState(false);
   const [asked, setAsked] = useState(0);
+  const [peers, setPeers] = useState<Record<string, { x: number; y: number; n: number }>>({});
   const solo = state.mode === "solo";
   useEffect(() => {
     const e = new Easel(canvas.current!, redraw);
     e.onLimit = () => setFull(true);
+    e.onPeer = (uid, x, y) => setPeers((l) => ({ ...l, [uid]: { x, y, n: (l[uid]?.n || 0) + 1 } }));
     setEasel(e);
     return () => e.dispose();
   }, []);
@@ -102,6 +120,7 @@ function Game({ state }: { state: State }) {
     setHints([]);
     setAsked(0);
     setFull(false);
+    setPeers({});
   }, [phase, board!.id]);
   useEffect(() => on("hint", (h: Prompt) => setHints((l) => [...l, h])), []);
   useEffect(() => {
@@ -149,7 +168,12 @@ function Game({ state }: { state: State }) {
             onMove={(x, y) => easel?.move(x, y)}
             onUp={() => easel?.up()}
             onCancel={() => easel?.cancel()}
-          />
+          >
+            {Object.entries(peers).map(([uid, p]) => {
+              const who = state.players.find((x) => x.id === uid);
+              return who && uid !== state.you && <Peer key={uid} name={who.name} avatar={who.avatar} {...p} />;
+            })}
+          </Surface>
         </Bezel>
         {!!state.paused && (
           <div className="cover" role="status">

@@ -29,6 +29,8 @@ export class Easel {
   private offs: (() => void)[];
   private notify: () => void;
   onLimit = () => {};
+  /** Somebody else has just drawn here. */
+  onPeer = (_uid: string, _x: number, _y: number) => {};
   constructor(canvas: HTMLCanvasElement, notify: () => void) {
     this.painter = new Painter(canvas);
     this.notify = notify;
@@ -98,6 +100,7 @@ export class Easel {
     const repeat = this.lines[index]?.cid === v.cid && !!this.lines[index];
     this.lines[index] = line;
     if (mine < 0 && !repeat) {
+      if (uid) this.onPeer(uid, ...(line.points.slice(-2) as [number, number]));
       this.painter.add(line);
       if (this.pending.length || this.live) this.diverged = true;
     }

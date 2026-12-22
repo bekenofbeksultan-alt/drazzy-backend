@@ -55,6 +55,8 @@ export const strings = {
   ideaFirst: ["Идея", "Идея", "Idea"],
   ideaSeen: ["Что ИИ увидел, не зная твоей идеи", "ЖИ идеяңды білмей не көрді", "What the AI saw without knowing your idea"],
   ideaSeenHint: ["Совпало с задумкой? Если нет, какой детали не хватает?", "Ойыңмен сәйкес келді ме? Келмесе, қандай бөлшек жетіспейді?", "Does it match what you meant? If not, which detail is missing?"],
+  tabletTry: ["Планшет рабочий: выбери краску и рисуй", "Планшет жұмыс істейді: бояу таңдап, сурет сал", "The tablet works: pick a paint and draw"],
+  tabletClear: ["Стереть", "Өшіру", "Clear"],
   ideaGrows: ["Как растёт идея", "Идея қалай өседі", "The idea growing"],
   createGame: ["Создать игру", "Ойын құру", "Create a game"],
   toHub: ["Играть", "Ойнау", "Play"],

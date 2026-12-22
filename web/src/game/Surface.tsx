@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent, type Ref } from "react";
+import { useRef, type PointerEvent, type ReactNode, type Ref } from "react";
 import { SIDE } from "../../../shared/raster.ts";
 type Props = {
   ref: Ref<HTMLCanvasElement>;
@@ -8,6 +8,7 @@ type Props = {
   onMove: (x: number, y: number) => void;
   onUp: () => void;
   onCancel: () => void;
+  children?: ReactNode;
 };
 /** One finger draws, two fingers zoom and pan. */
 export function Surface(p: Props) {
@@ -90,6 +91,7 @@ export function Surface(p: Props) {
     >
       <div ref={layer} className="surface-layer">
         <canvas ref={p.ref} role="img" aria-label={p.label} />
+        {p.children}
       </div>
     </div>
   );

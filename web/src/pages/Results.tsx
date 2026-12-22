@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { steps, type Board, type Feedback, type Results as Data } from "../../../shared/protocol.ts";
 import { Count, Rise, calm } from "../fx/motion.tsx";
+import { Mark, Typed } from "../fx/Mark.tsx";
 import { Drawing } from "../game/Drawing.tsx";
 import { share } from "../game/share.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -68,7 +69,7 @@ export function FeedbackView({ f, idea }: { f: Feedback; idea?: boolean }) {
     <section className="feedback">
       <h2 className="headline ai">{t(f.source === "local" ? "aiQuestions" : "aiFeedback")}</h2>
       {f.seen && <h3 className="caps">{t("ideaSeen")}</h3>}
-      {f.seen && <p className="lead idea-seen">{f.seen}</p>}
+      {f.seen && <p className="lead idea-seen"><Typed text={f.seen} /></p>}
       {f.seen && <p className="meta">{t("ideaSeenHint")}</p>}
       <h3 className="caps">{t(idea ? "ideaEssence" : "fbInteresting")}</h3>
       <p className="lead">{f.parts.interesting}</p>
@@ -77,7 +78,7 @@ export function FeedbackView({ f, idea }: { f: Feedback; idea?: boolean }) {
       <h3 className="caps">{t(idea ? "ideaCheck" : "fbImprove")}</h3>
       <p className="lead">{f.parts.improve}</p>
       <h3 className="caps">{t(idea ? "ideaStep" : "fbNext")}</h3>
-      <Voice>{f.parts.next}</Voice>
+      <Voice>{idea ? <Mark type="underline" delay={1200}>{f.parts.next}</Mark> : f.parts.next}</Voice>
     </section>
   );
 }

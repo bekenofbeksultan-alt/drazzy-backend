@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-const paints = ["#f1eef7", "#a38af2", "#2b62c9", "#3e9b4f", "#d93a4a"];
+export const paints = ["#f1eef7", "#a38af2", "#2b62c9", "#3e9b4f", "#d93a4a"];
 /** The DRAZZY slate: an orange toy tablet with paint wells and a pen on a cord. */
-export function Console({ children }: { children: ReactNode }) {
+export function Console({ children, ink, onInk }: { children: ReactNode; ink?: number; onInk?: (i: number) => void }) {
   return (
-    <div className="console" data-tilt="6">
+    <div className="console" data-tilt={onInk ? undefined : "6"}>
       <div className="console-body">
         <svg className="console-shell" viewBox="0 0 720 600" aria-hidden="true">
           <path d="M226 74V46C226 26 238 16 256 16H424C442 16 454 26 454 46V74" fill="none" stroke="#a54a24" strokeWidth="24" strokeLinejoin="round" />
@@ -12,7 +12,7 @@ export function Console({ children }: { children: ReactNode }) {
           <path d="M66 150V118C66 98 80 84 102 84H190" fill="none" stroke="#f9af61" strokeWidth="9" strokeLinecap="round" />
           <rect x="63" y="88" width="444" height="444" rx="22" fill="#1a1324" />
           {paints.map((c, i) => (
-            <g key={c} className="paint" style={{ animationDelay: i * 0.5 + "s" }}>
+            <g key={c} className="paint" data-ink={ink === i || undefined} onClick={onInk && (() => onInk(i))} style={{ animationDelay: i * 0.5 + "s" }}>
               <circle cx="573" cy={136 + i * 76} r="29" fill="#a54a24" />
               <circle cx="573" cy={140 + i * 76} r="23" fill={c} />
             </g>

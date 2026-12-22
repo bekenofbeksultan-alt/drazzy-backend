@@ -21,6 +21,7 @@ import { useAccount } from "./Account.tsx";
 import { Avatar } from "./Avatar.tsx";
 import { Icon } from "./Icon.tsx";
 import { calm } from "../fx/motion.tsx";
+import { Sketching } from "../fx/Mark.tsx";
 import { WinterSwitch } from "../fx/Winter.tsx";
 export { Avatar, Icon };
 export { calm };
@@ -170,6 +171,7 @@ export function Loading({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
     <div className="loading" role="status" aria-label={label || t("loading")}>
+      <Sketching />
       <p className="pixel" aria-hidden="true">LOADING<span className="dots">...</span></p>
       {label && <p>{label}</p>}
     </div>

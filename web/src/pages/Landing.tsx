@@ -5,12 +5,13 @@ import { Console } from "../fx/Console.tsx";
 import { PencilLine, Wordmark } from "../fx/Ink.tsx";
 import { Count, Reveal, Rise, useParallax, useProgress } from "../fx/motion.tsx";
 import { PixelArt } from "../fx/PixelArt.tsx";
+import { Mark } from "../fx/Mark.tsx";
+import { Tablet } from "../fx/Tablet.tsx";
 import { Valley } from "../fx/Valley.tsx";
 import { demo } from "../game/demo.ts";
 import { samples } from "../game/doodles.ts";
 import { Drawing } from "../game/Drawing.tsx";
 import { Painter } from "../game/painter.ts";
-import { Replay } from "../game/Replay.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { useSession } from "../net/session.ts";
 import { IdeaStart } from "../ui/Idea.tsx";
@@ -21,6 +22,7 @@ export function Landing() {
   const go = useNavigate();
   const session = useSession();
   const start = () => go(session ? "/play" : "/room/new");
+  const [who, ...does] = t("heroLine2").split(" ");
   const startText = t(session ? "toHub" : "createGame");
   return (
     <Page className="landing" footer={<Footer />}>
@@ -29,15 +31,16 @@ export function Landing() {
           <Wordmark />
           <div className="hero-title">
             <Rise as="p" text={t("heroLine")} delay={450} />
-            <Rise as="p" className="ai" text={t("heroLine2")} delay={700} />
+            <p className="ai">
+              <Mark type="circle" delay={1900}><Rise as="span" text={who} delay={700} /></Mark>{" "}
+              <Rise as="span" text={does.join(" ")} delay={850} />
+            </p>
           </div>
           <Reveal as="p" className="lead" i={9}>{t("heroText")}</Reveal>
         </div>
         <div className="hero-console">
           <div className="arrive">
-            <Console>
-              <Replay bare id="demo" mode="chaos" board={demo} label={t("canvas")} loop />
-            </Console>
+            <Tablet />
           </div>
         </div>
         <div className="hero-actions">
@@ -89,7 +92,7 @@ function Problem() {
         {([["problem1", "answer1"], ["problem2", "answer2"], ["problem3", "answer3"]] as const).map(([p, a], i) => (
           <Reveal as="li" key={p} i={i * 2}>
             <Drawing lines={samples[[0, 3, 5][i]].lines} label="" />
-            <h3>{t(p)}</h3>
+            <h3><Mark type="strike-through" delay={1300 + i * 500}>{t(p)}</Mark></h3>
             <p>{t(a)}</p>
           </Reveal>
         ))}

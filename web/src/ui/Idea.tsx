@@ -5,6 +5,7 @@ import { Replay, stepKey } from "../game/Replay.tsx";
 import { tongue, useI18n } from "../i18n/index.tsx";
 import { on, send } from "../net/room.ts";
 import { useSolo } from "../pages/Solo.tsx";
+import { Mark } from "../fx/Mark.tsx";
 import { FeedbackView } from "../pages/Results.tsx";
 import { AButton, Button, Loading } from "./index.tsx";
 function Field({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
@@ -72,9 +73,9 @@ export function IdeaCard({ mode, board, feedback }: { mode: Mode; board: Board; 
     <section className="panel idea-card">
       <header>
         <p className="caps">{t("ideaCard")}</p>
-        <h2 className="display" lang={tongue(board.idea)}>{board.idea}</h2>
+        <h2 className="display" lang={tongue(board.idea)}><Mark type="underline">{board.idea}</Mark></h2>
       </header>
-      <div className="idea-grow">
+      <div className="idea-grow" data-looking={!feedback}>
         <Replay id={board.id} mode={mode} board={board} label={t("ideaGrows")} caption={false} loop onStep={setNow} />
         <ol className="idea-steps">
           {steps(mode, board).map((s, i) => {
