@@ -1,0 +1,31 @@
+/* Values come from DESIGN.md (Indigo Night). Change them there first. */
+:root {
+  --primary: #a38af2;
+  --primary-deep: #4c3489;
+  --secondary: #b3adc2;
+  --tertiary: #ff9138;
+  --tertiary-hover: #f9af61;
+  --tertiary-shade: #a54a24;
+  --surface: #0d0714;
+  --neutral: #1a1324;
+  --neutral-high: #261f32;
+  --border: #383148;
+  --on-surface: #f1eef7;
+  --canvas: #f9f6f0;
+  --success: #6fda75;
+  --error: #f86a67;
+  --voice: Unbounded, "Arial Black", sans-serif;
+  --reading: Onest, system-ui, sans-serif;
+  --console: "Press Start 2P", ui-monospace, monospace;
+  --xs: 4px;
+  --sm: 8px;
+  --md: 16px;
+  --lg: 24px;
+  --xl: 40px;
+  --xxl: 64px;
+  --ease: 160ms cubic-bezier(0.2, 0, 0, 1);
+  --lift: 0 2px 0 #0d0714, 0 16px 40px rgba(13, 7, 20, 0.6);
+}
+/* Unbounded has no ә ғ қ ң ө ұ ү һ, so Kazakh headings are set in Onest Bold
+   as a whole instead of mixing two faces inside a word. */
+:lang(kk) { --voice: Onest, system-ui, sans-serif; }

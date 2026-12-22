@@ -3,9 +3,11 @@
   "version": "2.1.0",
   "description": "",
   "scripts": {
-    "test": "node --test test.ts",
+    "test": "node --test test.ts rooms.test.ts",
     "start": "node --env-file-if-exists=.env server.ts",
-    "check": "tsc --noEmit --strict --skipLibCheck --module nodenext --allowImportingTsExtensions server.ts test.ts"
+    "check": "tsc --noEmit --strict --erasableSyntaxOnly --skipLibCheck --module nodenext --allowImportingTsExtensions server.ts moderate.ts test.ts rooms.test.ts",
+    "build": "npm ci --prefix web --ignore-scripts && npm run build --prefix web",
+    "dev:web": "npm run dev --prefix web"
   },
   "keywords": [],
   "author": "",

@@ -137,7 +137,9 @@ for (const [mode, n] of Object.entries({
             ? "twist"
             : ["team", "battle"].includes(mode)
               ? "vote"
-              : "done",
+              : ["gift", "chaos"].includes(mode)
+                ? "reveal"
+                : "done",
       );
       if (mode !== "solo")
         clients.forEach((s, i) =>
@@ -145,7 +147,19 @@ for (const [mode, n] of Object.entries({
         );
       states = await next;
     }
-    if (states[0].phase === "vote") {
+    if (states[0].phase === "reveal") {
+      const vote = phase("vote");
+      host.emit("skip");
+      states = await vote;
+      const done = phase("done");
+      clients.forEach((s, i) => {
+        const pick = states[i].gallery.find((b: any) => b.can).id;
+        for (const nomination of ["original", "transform", "improv"])
+          s.emit("vote", { nomination, board: pick });
+      });
+      states = await done;
+      assert.ok(states[0].results.nominations.length >= 3);
+    } else if (states[0].phase === "vote") {
       const gallery = states[0].gallery;
       host.emit("vote", gallery[0].id);
       await wait(host, "invalid");

@@ -1,0 +1,170 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { steps, type Board, type Feedback, type Results as Data } from "../../../shared/protocol.ts";
+import { Drawing } from "../game/Drawing.tsx";
+import { share } from "../game/share.ts";
+import { useI18n } from "../i18n/index.tsx";
+import { on, quit, room, send, useRoom } from "../net/room.ts";
+import { api, useSession } from "../net/session.ts";
+import { useAccount } from "../ui/Account.tsx";
+import { AButton, Button, Loading, Page, People, Voice, Xp } from "../ui/index.tsx";
+export const authors = (r: Data, b: Board) => {
+  // In the order they worked on it.
+  const ids = [...new Set(steps(r.mode, b).flatMap((s) => s.uids))];
+  return ids.flatMap((id) => r.players.find((p) => p.id === id) || []);
+};
+export function Awards({ results, only }: { results: Data; only?: number }) {
+  const { t } = useI18n();
+  const list =
+    only === undefined
+      ? // One card per drawing, however many awards it got.
+        [...new Set(results.nominations.map((n) => n.board))].map((board) => ({
+          board,
+          keys: results.nominations.filter((n) => n.board === board).map((n) => n.key),
+        }))
+      : results.nominations.slice(only, only + 1).map((n) => ({ board: n.board, keys: [n.key] }));
+  return (
+    <ul className="awards">
+      {list.map(({ keys, board }) => {
+        const b = results.boards.find((x) => x.id === board)!;
+        return (
+          <li key={board} className="panel">
+            <Drawing lines={b.lines} label={results.theme?.text || ""} scale={2} />
+            <div className="stack">
+              {keys.map((key) => <h2 key={key} className="headline">{t(key)}</h2>)}
+              <p className="meta">{t(authors(results, b).length > 1 ? "coCreated" : "createdBy")}</p>
+              <People list={authors(results, b)} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+export function FeedbackView({ f }: { f: Feedback }) {
+  const { t } = useI18n();
+  return (
+    <section className="feedback">
+      <h2 className="headline ai">{t(f.source === "local" ? "aiQuestions" : "aiFeedback")}</h2>
+      <h3 className="caps">{t("fbInteresting")}</h3>
+      <p className="lead">{f.parts.interesting}</p>
+      <h3 className="caps">{t("fbAdapted")}</h3>
+      <p className="lead">{f.parts.adapted}</p>
+      <h3 className="caps">{t("fbImprove")}</h3>
+      <p className="lead">{f.parts.improve}</p>
+      <h3 className="caps">{t("fbNext")}</h3>
+      <Voice>{f.parts.next}</Voice>
+    </section>
+  );
+}
+function useFeedback(board?: Board) {
+  const { lang } = useI18n();
+  const [f, setF] = useState<Feedback | "late">();
+  useEffect(() => {
+    if (!board) return;
+    let live = true;
+    const off = on("feedback", (v) => live && setF(v));
+    // After a reload the answer is already stored with the drawing.
+    api<{ feedback?: Feedback }>("/art/" + board.id)
+      .then((a) => a.feedback)
+      .catch(() => undefined)
+      .then((saved) => {
+        if (!live) return;
+        if (saved) setF(saved);
+        else send("feedback", { id: board.id, lang });
+      });
+    const timer = setTimeout(() => live && setF((v) => v || "late"), 10000);
+    return () => {
+      live = false;
+      off();
+      clearTimeout(timer);
+    };
+  }, [board?.id]);
+  return f;
+}
+export function Results({ results: r, pin }: { results: Data; pin: string }) {
+  const { t } = useI18n();
+  const go = useNavigate();
+  const account = useAccount();
+  const user = useSession()?.user;
+  const { state } = useRoom();
+  const [asked, setAsked] = useState(false);
+  const works = r.boards.filter((b) => b.lines.length && !b.hidden);
+  const mine = works.filter((b) => b.lines.some((l) => l.uid === user?.id));
+  // The drawing where this player met the twist tells the most.
+  const best =
+    mine.find((b) => steps(r.mode, b).some((s) => s.kind === "twist" && s.uids.includes(user!.id))) || mine[0];
+  const feedback = useFeedback(best);
+  const solo = r.mode === "solo";
+  const inLobby = state?.code === pin && state.phase === "lobby";
+  useEffect(() => {
+    if (asked && inLobby) go("/room/" + pin, { replace: true });
+  }, [asked, inLobby]);
+  function again() {
+    if (solo) return void quit().then(() => go("/solo"));
+    // The room lives ten minutes after the game; later a new one is needed.
+    if (room().state?.code !== pin) return go("/room/new?mode=" + r.mode);
+    setAsked(true);
+    send("again");
+  }
+  const xp = r.xp[user?.id || ""] || 0;
+  return (
+    <Page className="results">
+      <h1 className="display">{t("resultsTitle")}</h1>
+      {r.theme && <Voice>{r.theme.text}</Voice>}
+      {!works.length && <p className="lead">{t("nothingDrawn")}</p>}
+      {!!r.nominations.length && <Awards results={r} />}
+      <div className="split">
+        <section className="stack">
+          {xp > 0 && (
+            <div>
+              <p className="pixel gain">+{xp} XP</p>
+              <Xp xp={user?.xp || 0} />
+            </div>
+          )}
+          <div className="row">
+            <AButton onClick={again}>{t(solo ? "nextQuest" : "playAgain")}</AButton>
+            {best && <Button onClick={() => share(r.mode, best, r.theme?.text || "", t)}>{t("share")}</Button>}
+          </div>
+          {!solo && (
+            <div>
+              <button type="button" className="link" onClick={() => quit().then(() => go("/play"))}>{t("leave")}</button>
+            </div>
+          )}
+          {user?.guest && !!mine.length && (
+            <div className="panel stack">
+              <h2 className="title">{t("keepWork")}</h2>
+              <p>{t("keepWorkText")}</p>
+              <div><Button onClick={() => account("register")}>{t("signUp")}</Button></div>
+            </div>
+          )}
+        </section>
+        {best &&
+          (feedback === "late" ? (
+            <p className="lead">{t("fbLate")}</p>
+          ) : feedback ? (
+            <div className="stack">
+              <FeedbackView f={feedback} />
+              {!solo && <div><Button onClick={() => quit().then(() => go("/solo"))}>{t("toSolo")}</Button></div>}
+            </div>
+          ) : (
+            <Loading label={t("fbWait")} />
+          ))}
+      </div>
+      {!!works.length && (
+        <section>
+          <h2 className="headline">{t("allWorksTitle")}</h2>
+          <div className="thumbs">
+            {works.map((b) => (
+              <Link key={b.id} to={"/art/" + b.id} className="card">
+                <Drawing lines={b.lines} label={r.theme?.text || ""} />
+                <span className="meta">{t(authors(r, b).length > 1 ? "coCreated" : "createdBy")}</span>
+                <People size={24} list={authors(r, b)} />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </Page>
+  );
+}
