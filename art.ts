@@ -124,3 +124,32 @@ export function director(enabled: boolean) {
     return { source: "local", text: list[randomInt(list.length)] };
   };
 }
+
+// Standalone animated souvenir. Only validated numeric geometry, colours and escaped labels.
+export function souvenir(
+  lines: Line[],
+  names: Map<string, string>,
+  theme: string,
+) {
+  const safe = (s: string) =>
+    s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const people = [...new Set(lines.map((l) => l.uid))].map((id) =>
+    safe((names.get(id) || "Guest").slice(0, 16)),
+  );
+  const duration = Math.min(12, Math.max(3, lines.length * 0.08));
+  const paths = lines
+    .map(({ points: a, color, size }, i) => {
+      const d = "M" + a.join(" ") + (a.length === 2 ? "l0.01 0" : "");
+      const begin = ((i * duration) / lines.length).toFixed(3);
+      return `<path d="${d}" stroke="${color}" stroke-width="${size}" pathLength="1"><animate attributeName="visibility" from="hidden" to="visible" dur="0.001s" begin="${begin}s" fill="freeze"/><animate attributeName="stroke-dashoffset" from="1" to="0" dur="${Math.min(0.6, duration / lines.length).toFixed(3)}s" begin="${begin}s" fill="freeze"/></path>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 708" width="576" height="708" font-family="Arial,sans-serif">
+ <rect width="576" height="708" rx="30" fill="#191637"/>
+ <text x="32" y="51" fill="#96ffe6" font-size="26" font-weight="900" letter-spacing="3">DRAZZY</text>
+ <text x="544" y="49" text-anchor="end" fill="#c9c2ff" font-size="14">CREATIVE GIFT</text>
+ <text x="32" y="86" fill="white" font-size="18">${safe(theme.length > 39 ? theme.slice(0, 38) + "…" : theme)}</text>
+ <svg x="32" y="108" width="512" height="512" overflow="hidden"><rect width="512" height="512" fill="white"/>
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" visibility="hidden">${paths}</g></svg>
+ ${people.map((name, i) => `<text x="${32 + 172 * (i % 3)}" y="${651 + 23 * Math.floor(i / 3)}" fill="#f9df8b" font-size="14">${name}</text>`).join("")}</svg>`;
+}

@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { randomInt, randomUUID } from "node:crypto";
 import { Server, type Socket } from "socket.io";
 import { accounts, type User } from "./account.ts";
-import { director, line, render, type Line } from "./art.ts";
+import { director, line, render, souvenir, type Line } from "./art.ts";
 type Prompt = { source: string; text: string };
 type Board = { id: string; lines: Line[]; cuts: number[]; twist?: Prompt };
 const modes = {
@@ -16,6 +16,7 @@ const modes = {
 };
 type Mode = keyof typeof modes;
 type Room = {
+  demo?: boolean;
   ticket: string;
   judge?: string;
   code: string;
@@ -78,6 +79,7 @@ export function app(
   function state(r: Room, id: string) {
     const board = r.assign.get(id);
     return {
+      demo: !!r.demo,
       judgeTicket: id === r.players[0] ? r.ticket : undefined,
       judge: r.judge,
       code: r.code,
@@ -98,6 +100,16 @@ export function app(
       board: board
         ? { ...board, lines: board.lines.map(({ uid, ...rest }) => rest) }
         : undefined,
+      spectator:
+        r.judge === id &&
+        !["battle", "team"].includes(r.mode) &&
+        r.phase !== "done"
+          ? r.boards.map((b) => ({
+              id: b.id,
+              lines: b.lines.map(({ uid, ...rest }) => rest),
+              twist: b.twist,
+            }))
+          : undefined,
       voted: r.votes.has(id),
       gallery:
         r.phase === "vote"
@@ -165,6 +177,17 @@ export function app(
       boards: r.boards,
       scores,
       winners,
+      recap: {
+        playersWithStrokes: new Set(
+          r.boards.flatMap((b) => b.lines.map((l) => l.uid)),
+        ).size,
+        jointWorks: scores.filter((s) => s.authors.length >= 2).length,
+        totalStrokes: r.boards.reduce((n, b) => n + b.lines.length, 0),
+        continued: ["gift", "chaos"].includes(r.mode)
+          ? r.boards.filter((b) => b.cuts[0] > 0 && b.lines.length > b.cuts[0])
+              .length
+          : null,
+      },
       xp: Object.fromEntries(xp),
     };
     try {
@@ -271,7 +294,7 @@ export function app(
     }
     s.on("create", (v) => {
       const mode = v?.mode,
-        seconds = v?.seconds ?? 120;
+        seconds = v?.seconds ?? (v?.demo === true ? 20 : 120);
       if (
         current() ||
         typeof mode !== "string" ||
@@ -287,6 +310,7 @@ export function app(
         code = String(randomInt(100000, 1000000));
       } while (rooms.has(code));
       const r: Room = {
+        demo: v?.demo === true,
         ticket: randomUUID(),
         code,
         mode: mode as Mode,
@@ -328,12 +352,60 @@ export function app(
         r.judge ||
         v.ticket !== r.ticket ||
         r.phase !== "lobby" ||
-        !["battle", "team"].includes(r.mode)
+        !["battle", "team", "chaos", "gift", "duo"].includes(r.mode)
       )
         return fail();
       r.judge = id;
       membership.set(id, r);
       s.join(r.code);
+      sync(r);
+    });
+    let lastReaction = 0,
+      lastReplay = 0;
+    s.on("reaction", (emoji) => {
+      const r = current();
+      if (
+        !r ||
+        !["👏", "💡", "🔥", "❤️", "😂"].includes(emoji) ||
+        Date.now() - lastReaction < 1500
+      )
+        return fail("reaction");
+      lastReaction = Date.now();
+      io.to(r.code).emit("reaction", { emoji, at: lastReaction });
+    });
+    s.on("replay", (bid) => {
+      const r = current(),
+        b = r?.boards.find((b) => b.id === bid);
+      if (
+        !r ||
+        r.phase !== "done" ||
+        !b?.lines.length ||
+        Date.now() - lastReplay < 1000
+      )
+        return fail("replay");
+      lastReplay = Date.now();
+      const names = new Map(
+        (r.results as { players: User[] }).players.map((u) => [u.id, u.name]),
+      );
+      s.emit("replay", {
+        board: bid,
+        svg: souvenir(b.lines, names, r.theme?.text || "DRAZZY"),
+      });
+    });
+    s.on("rematch", () => {
+      const r = current();
+      if (!r || r.players[0] !== id || r.phase !== "done")
+        return fail("rematch");
+      r.phase = "lobby";
+      r.boards = [];
+      r.results = undefined;
+      r.theme = undefined;
+      r.votes.clear();
+      r.hint.clear();
+      r.ready.clear();
+      r.assign.clear();
+      r.ticket = randomUUID();
+      clock(r, 1800000, () => remove(r));
       sync(r);
     });
     s.on("start", async () => {
@@ -350,7 +422,9 @@ export function app(
       r.phase = "thinking";
       r.deadline = 0;
       sync(r);
-      r.theme = await ai("theme");
+      r.theme = r.demo
+        ? { text: "Талдықорған 2050 • Город над облаками", source: "local" }
+        : await ai("theme");
       if (rooms.get(r.code) !== r) return;
       r.boards = Array.from(
         {
@@ -377,6 +451,14 @@ export function app(
       )
         return fail("stroke");
       b.lines.push(l);
+      if (r.judge && !["battle", "team"].includes(r.mode))
+        send(r.judge, "watch:stroke", {
+          board: b.id,
+          index: b.lines.length - 1,
+          points: l.points,
+          color: l.color,
+          size: l.size,
+        });
       dirty.add(r);
       for (const [who, board] of r.assign)
         if (board === b)
