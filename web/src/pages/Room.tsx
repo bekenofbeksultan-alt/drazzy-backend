@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/index.tsx";
 import { connect, quit, useRoom } from "../net/room.ts";
 import { useSession } from "../net/session.ts";
 import { AButton, Button, Dialog, IconButton, LinkBanner, Loading, Page, RoundLabel, Timer } from "../ui/index.tsx";
+import { WinterSwitch } from "../fx/Winter.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { Play } from "./Play.tsx";
 import { Results } from "./Results.tsx";
@@ -65,6 +66,7 @@ export function Stage({ state, children, className = "" }: { state: State; child
       <header className="stage-top">
         <RoundLabel state={state} />
         <Timer state={state} />
+        <WinterSwitch />
         <IconButton icon="close" label={t("leave")} onClick={() => setAsking(true)} />
       </header>
       <LinkBanner />

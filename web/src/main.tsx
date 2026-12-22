@@ -7,8 +7,11 @@ import "@fontsource/unbounded/700.css";
 import "@fontsource/press-start-2p/400.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/motion.css";
 import { I18n, useI18n } from "./i18n/index.tsx";
 import { refresh } from "./net/session.ts";
+import { startTilt } from "./fx/motion.tsx";
+import { Sky } from "./fx/Winter.tsx";
 import { Account } from "./ui/Account.tsx";
 import { Page } from "./ui/index.tsx";
 import { Art } from "./pages/Art.tsx";
@@ -37,11 +40,13 @@ function NotFound() {
   );
 }
 void refresh();
+startTilt();
 createRoot(document.getElementById("root")!).render(
   <I18n>
     <BrowserRouter>
       <Account>
         <Top />
+        <Sky />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/join/:pin?" element={<Join />} />

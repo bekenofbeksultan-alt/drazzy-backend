@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { steps, type Board, type Feedback, type Results as Data } from "../../../shared/protocol.ts";
+import { Count, Rise, calm } from "../fx/motion.tsx";
 import { Drawing } from "../game/Drawing.tsx";
 import { share } from "../game/share.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { on, quit, room, send, useRoom } from "../net/room.ts";
 import { api, useSession } from "../net/session.ts";
+import { Confetti } from "../ui/Confetti.tsx";
 import { useAccount } from "../ui/Account.tsx";
 import { AButton, Button, Loading, Page, People, Voice, Xp } from "../ui/index.tsx";
 export const authors = (r: Data, b: Board) => {
@@ -110,7 +112,8 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
   const xp = r.xp[user?.id || ""] || 0;
   return (
     <Page className="results">
-      <h1 className="display">{t("resultsTitle")}</h1>
+      {!!r.nominations.length && !calm() && <Confetti />}
+      <Rise as="h1" className="display" text={t("resultsTitle")} />
       {r.theme && <Voice>{r.theme.text}</Voice>}
       {!works.length && <p className="lead">{t("nothingDrawn")}</p>}
       {!!r.nominations.length && <Awards results={r} />}
@@ -118,7 +121,7 @@ export function Results({ results: r, pin }: { results: Data; pin: string }) {
         <section className="stack">
           {xp > 0 && (
             <div>
-              <p className="pixel gain">+{xp} XP</p>
+              <p className="pixel gain">+<Count to={xp} /> XP</p>
               <Xp xp={user?.xp || 0} />
             </div>
           )}

@@ -7,6 +7,10 @@ import { useOrigin } from "../net/link.ts";
 import { connect, enter, quit, send, useRoom } from "../net/room.ts";
 import { getSession, identify } from "../net/session.ts";
 import { AButton, Avatar, Button, Icon, LinkBanner, Loading, Page, Pin, RoundLabel, Timer, calm, explain } from "../ui/index.tsx";
+import { Rise } from "../fx/motion.tsx";
+import { Valley } from "../fx/Valley.tsx";
+import { WinterSwitch } from "../fx/Winter.tsx";
+import { Confetti } from "../ui/Confetti.tsx";
 import { JudgeLink, PlayerList, Qr, StartButton } from "./Lobby.tsx";
 import { Statuses } from "./Play.tsx";
 import { Awards } from "./Results.tsx";
@@ -51,10 +55,12 @@ export function Screen() {
         <span className="logo">DRAZZY</span>
         <RoundLabel state={here} />
         <Timer state={here} />
+        <WinterSwitch />
       </header>
       <LinkBanner />
       <Phase state={here} />
       <Controls state={here} />
+      {!["reveal", "done"].includes(here.phase) && <Valley />}
     </div>
   );
 }
@@ -105,7 +111,7 @@ function Phase({ state }: { state: State }) {
       return (
         <main className="big-round">
           <div className="stack">
-            <h1 className="display" lang={tongue(state.theme?.text)}>{state.theme?.text}</h1>
+            <Rise as="h1" className="display" text={state.theme?.text || ""} />
             {state.phase === "swap" && <Passing state={state} />}
             {state.twists && <Twists state={state} />}
           </div>
@@ -117,7 +123,7 @@ function Phase({ state }: { state: State }) {
     case "vote":
       return (
         <main className="stack">
-          <h1 className="display">{t("voteOnPhones")}</h1>
+          <Rise as="h1" className="display" text={t("voteOnPhones")} />
           <p className="lead">{t("votedOf", { n: state.votedCount, m: state.voters })}</p>
         </main>
       );
@@ -175,14 +181,4 @@ function Finale({ results, host }: { results: Results; host: boolean }) {
       {host && i >= total && <AButton onClick={() => send("again")}>{t("playAgain")}</AButton>}
     </main>
   );
-}
-function Confetti() {
-  const [bits] = useState(() =>
-    Array.from({ length: 48 }, (_, k) => ({
-      left: Math.random() * 100 + "%",
-      background: ["#A38AF2", "#F1EEF7", "#B3ADC2"][k % 3],
-      animationDelay: Math.random() * 1.5 + "s",
-    })),
-  );
-  return <div className="confetti" aria-hidden="true">{bits.map((style, k) => <i key={k} style={style} />)}</div>;
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { levelOf } from "../../../shared/protocol.ts";
+import { Reveal, Rise } from "../fx/motion.tsx";
+import { PixelArt } from "../fx/PixelArt.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { api, useSession } from "../net/session.ts";
 import { useAccount } from "../ui/Account.tsx";
@@ -8,6 +10,14 @@ import { AButton, Avatar, Button, Icon, Page, PinInput, Voice, Xp } from "../ui/
 import type { PassportData } from "./Passport.tsx";
 import { useSolo } from "./Solo.tsx";
 export const picture = (id: string) => `/api/art/${id}/png`;
+export const modeCards = [
+  { mode: "chaos", name: "Creative Chaos", text: "chaosText" },
+  { mode: "solo", name: "Solo Quest", text: "soloText" },
+  { mode: "gift", name: "Surprise Gift", text: "giftText" },
+  { mode: "duo", name: "Duo", text: "duoText" },
+  { mode: "battle", name: "Battle", text: "battleText" },
+  { mode: "team", name: "Team Battle", text: "teamText" },
+] as const;
 export function Hub() {
   const { t, lang } = useI18n();
   const go = useNavigate();
@@ -24,12 +34,6 @@ export function Hub() {
         () => {},
       );
   }, [lang, user?.id]);
-  const modes = [
-    ["gift", "Surprise Gift", "giftText"],
-    ["duo", "Duo", "duoText"],
-    ["battle", "Battle", "battleText"],
-    ["team", "Team Battle", "teamText"],
-  ] as const;
   return (
     <Page className="hub">
       {dialog}
@@ -62,39 +66,35 @@ export function Hub() {
         </section>
       )}
       <section>
-        <h1 className="headline">{t("modesTitle")}</h1>
-        <ul className="modes">
-          <li className="modes-main">
-            <div>
-              <h2>Creative Chaos</h2>
-              <p>{t("chaosText")}</p>
-            </div>
-            <AButton onClick={() => go("/room/new")}>{t("createRoom")}</AButton>
-          </li>
-          <li>
-            <div>
-              <h2>Solo Quest</h2>
-              <p>{t("soloText")}</p>
-            </div>
-            <Link className="button" to="/solo">{t("open")}</Link>
-          </li>
-          {modes.map(([mode, name, text]) => (
-            <li key={mode}>
-              <div>
-                <h2>{name}</h2>
-                <p>{t(text)}</p>
-              </div>
-              <Link className="button" to={"/room/new?mode=" + mode}>{t("createRoom")}</Link>
-            </li>
+        <Rise as="h1" className="big-title" text={t("modesTitle")} />
+        <div className="mode-grid">
+          {modeCards.map(({ mode, name, text }, i) => (
+            <Reveal key={mode} i={i} className={"slot slot-" + mode}>
+              {mode === "chaos" ? (
+                <div className="mode-card" data-tilt="3">
+                  <PixelArt name={mode} />
+                  <h2>{name}</h2>
+                  <p>{t(text)}</p>
+                  <AButton onClick={() => go("/room/new")}>{t("createRoom")}</AButton>
+                </div>
+              ) : (
+                <Link className="mode-card" data-tilt="6" to={mode === "solo" ? "/solo" : "/room/new?mode=" + mode}>
+                  <PixelArt name={mode} />
+                  <h2>{name}</h2>
+                  <p>{t(text)}</p>
+                </Link>
+              )}
+            </Reveal>
           ))}
-          <li className="modes-soon">
-            <div>
+          <Reveal i={6} className="slot slot-mix">
+            <div className="mode-card mode-soon">
+              <PixelArt name="mix" />
               <h2>Creative Mix</h2>
               <p>{t("mixText")}</p>
+              <span className="caps"><Icon name="lock" /> {t("soon")}</span>
             </div>
-            <span className="caps"><Icon name="lock" /> {t("soon")}</span>
-          </li>
-        </ul>
+          </Reveal>
+        </div>
       </section>
       <section>
         <p className="caps">{t("havePin")}</p>

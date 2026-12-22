@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { levelOf, type Me } from "../../../shared/protocol.ts";
 import { tongue, useI18n } from "../i18n/index.tsx";
+import { Count } from "../fx/motion.tsx";
 import type { Key } from "../i18n/strings.ts";
 import { disconnect } from "../net/room.ts";
 import { ApiError, api, getSession, setSession, useSession } from "../net/session.ts";
@@ -47,7 +48,7 @@ export function Passport() {
   const arts = data.arts.filter((a) => filter === "all" || a[filter]);
   return (
     <Page className="passport">
-      <section className="id-card">
+      <section className="id-card" data-tilt="3">
         <Avatar n={user.avatar} size={96} />
         <div className="stack tight">
           <p className="caps">{t("passport")}</p>
@@ -65,11 +66,11 @@ export function Passport() {
         )}
       </section>
       <dl className="stats">
-        <div><dt>{t("level")}</dt><dd className="pixel">{levelOf(user.xp)}</dd></div>
+        <div><dt>{t("level")}</dt><dd className="pixel"><Count to={levelOf(user.xp)} /></dd></div>
         {(["games", "arts", "shared", "directions", "countries", "achievements"] as const).map((k) => (
           <div key={k}>
             <dt>{t(("stat" + cap(k)) as Key)}</dt>
-            <dd className="pixel">{stats[k]}</dd>
+            <dd className="pixel"><Count to={stats[k]} /></dd>
           </div>
         ))}
       </dl>

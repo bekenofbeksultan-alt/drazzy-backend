@@ -6,6 +6,7 @@ const paths = {
   redo: "M16 5l5 5-5 5M21 10H10a6 5 0 0 0 0 10h3",
   dice: "M4 4h16v16H4zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01",
   lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  snow: "M12 2v20M3 7l18 10M21 7L3 17M9 3l3 3 3-3M9 21l3-3 3 3",
   bolt: "M13 2L5 14h6l-1 8 9-13h-7l1-7z",
   close: "M5 5l14 14M19 5L5 19",
   zoom: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5",

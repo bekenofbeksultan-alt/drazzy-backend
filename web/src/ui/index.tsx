@@ -20,9 +20,10 @@ import { ApiError, useSession } from "../net/session.ts";
 import { useAccount } from "./Account.tsx";
 import { Avatar } from "./Avatar.tsx";
 import { Icon } from "./Icon.tsx";
+import { calm } from "../fx/motion.tsx";
+import { WinterSwitch } from "../fx/Winter.tsx";
 export { Avatar, Icon };
-export const calm = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
+export { calm };
 
 type Btn = ButtonHTMLAttributes<HTMLButtonElement>;
 /** The one orange button on a screen: it commits. */
@@ -150,7 +151,7 @@ export function Xp({ xp }: { xp: number }) {
   return (
     <div className="xp" role="img" aria-label={`${t("level")} ${levelOf(xp)}, ${xp} XP`}>
       {Array.from({ length: 10 }, (_, i) => (
-        <span key={i} data-on={i < part} />
+        <span key={i} data-on={i < part} style={{ animationDelay: 300 + i * 70 + "ms" }} />
       ))}
     </div>
   );
@@ -231,6 +232,7 @@ export function Page({ children, className = "", footer }: { children: ReactNode
     <div className="page">
       <header className="top">
         <To to="/" className="logo">DRAZZY</To>
+        <WinterSwitch />
         <LangSwitch />
         {session ? (
           <To to={"/passport/" + session.user.id} className="who">

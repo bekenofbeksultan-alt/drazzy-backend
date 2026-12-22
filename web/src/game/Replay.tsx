@@ -11,12 +11,14 @@ type Props = {
   theme?: string;
   label: string;
   loop?: boolean;
+  /** Only the canvas, for a frame of its own. */
+  bare?: boolean;
   /** What each step means, shown under the canvas. */
   caption?: boolean;
 
 };
 /** Plays a drawing back stroke by stroke, round by round. */
-export function Replay({ mode, board, theme, label, loop, caption = true, id }: Props) {
+export function Replay({ mode, board, theme, label, loop, caption = true, bare, id }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLCanvasElement>(null);
   const list = steps(mode, board);
@@ -64,6 +66,7 @@ export function Replay({ mode, board, theme, label, loop, caption = true, id }: 
   }, [run, id]);
   const now = list[Math.min(step, list.length - 1)];
   const said = now.kind === "create" ? theme : now.kind === "twist" ? board.twist?.text : undefined;
+  if (bare) return <canvas ref={ref} className="drawing" role="img" aria-label={label} />;
   return (
     <div className="replay">
       <Bezel>
