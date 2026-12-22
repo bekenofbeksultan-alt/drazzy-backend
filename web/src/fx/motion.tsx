@@ -16,7 +16,7 @@ type Tag = "div" | "section" | "p" | "li" | "h1" | "h2" | "h3" | "span";
 /** Fades in from a side when scrolled to; `i` is the place in a cascade. */
 export function Reveal({ as = "div", from = "up", i = 0, className = "", children }: {
   as?: Tag;
-  from?: "up" | "left" | "right" | "blur" | "line";
+  from?: "up" | "left" | "right";
   i?: number;
   className?: string;
   children?: ReactNode;
@@ -29,29 +29,19 @@ export function Reveal({ as = "div", from = "up", i = 0, className = "", childre
     children,
   );
 }
-/** Letters climb out from behind an edge, one after another. */
+/** Words are uncovered left to right, as if a marker passed over them. */
 export function Rise({ as = "h2", text, className = "", delay = 0 }: { as?: Tag; text: string; className?: string; delay?: number }) {
   const ref = useRef<HTMLElement>(null);
-  const seen = useSeen(ref, "0px 0px -6% 0px");
-  let n = 0;
-  // Long prompts would take forever letter by letter at a fixed pace.
-  const pace = Math.min(38, 900 / text.length);
+  const seen = useSeen(ref);
+  const words = text.split(" ");
+  const pace = Math.min(110, 800 / words.length);
   return createElement(
     as,
     { ref, className: "rise " + className, "data-seen": seen, lang: tongue(text) },
-    <span className="sr">{text}</span>,
-    <span aria-hidden="true">
-      {text.split(" ").map((word, w) => (
-        <span key={w}>
-          {w > 0 && " "}
-          <span className="rise-word">
-            {[...word].map((c, k) => (
-              <i key={k} style={{ transitionDelay: delay + n++ * pace + "ms" }}>{c}</i>
-            ))}
-          </span>
-        </span>
-      ))}
-    </span>,
+    words.flatMap((word, i) => [
+      i > 0 && " ",
+      <span key={i} className="rise-word" style={{ transitionDelay: delay + i * pace + "ms" }}>{word}</span>,
+    ]),
   );
 }
 /** Runs from one number to another when scrolled to. */

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { quest } from "../../../texts.ts";
 import { Console } from "../fx/Console.tsx";
+import { PencilLine, Wordmark } from "../fx/Ink.tsx";
 import { Count, Reveal, Rise, useParallax, useProgress } from "../fx/motion.tsx";
 import { PixelArt } from "../fx/PixelArt.tsx";
 import { Valley } from "../fx/Valley.tsx";
@@ -24,7 +25,7 @@ export function Landing() {
     <Page className="landing" footer={<Footer />}>
       <section className="hero">
         <div className="hero-text">
-          <Rise as="h1" className="wordmark" text="DRAZZY" delay={100} />
+          <Wordmark />
           <div className="hero-title">
             <Rise as="p" text={t("heroLine")} delay={450} />
             <Rise as="p" className="ai" text={t("heroLine2")} delay={700} />
@@ -38,10 +39,9 @@ export function Landing() {
             </Console>
           </div>
         </div>
-        <Reveal from="line" i={10} className="rule" />
         <div className="hero-actions">
-          <Reveal i={12}><AButton onClick={start}>{startText}</AButton></Reveal>
-          <Reveal i={14} className="hero-pin">
+          <Reveal i={10}><AButton onClick={start}>{startText}</AButton></Reveal>
+          <Reveal i={12} className="hero-pin">
             <p className="caps">{t("havePin")}</p>
             <PinInput onDone={(pin) => go("/join/" + pin)} />
           </Reveal>
@@ -49,7 +49,7 @@ export function Landing() {
       </section>
       <Story />
       <Facts />
-      <Film />
+      <Gallery />
       <section className="modes-show">
         <Rise className="big-title" text={t("modesTitle")} />
         <div className="mode-grid">
@@ -65,7 +65,7 @@ export function Landing() {
         </div>
       </section>
       <Why />
-      <Tape />
+      <PencilLine />
       <section className="final">
         <div>
           <Rise className="big-title" text={t("readyTitle")} />
@@ -181,20 +181,24 @@ function Facts() {
     </ul>
   );
 }
-function Film() {
+/** Drawings pegged to two washing lines with a garland; scrolling sets them swinging. */
+function Gallery() {
   const { t, lang } = useI18n();
   const ref = useParallax<HTMLElement>();
   const rows = [samples.slice(0, 4), samples.slice(4)];
   return (
-    <section className="film" ref={ref}>
+    <section className="gallery" ref={ref}>
       <Rise className="big-title" text={t("examplesTitle")} />
       {rows.map((row, r) => (
-        <ul key={r} className="strip">
-          {/* The second copy keeps the strip longer than any window. */}
+        <ul key={r} className="rope">
+          {/* The second copy keeps the line longer than any window. */}
           {[...row, ...row].map(({ n, lines }, i) => (
             <li key={i} aria-hidden={i >= row.length || undefined}>
-              <Reveal from="blur" i={(i % row.length) * 3 + r}><Drawing lines={lines} label={quest(n, lang)} /></Reveal>
-              <p>{quest(n, lang)}</p>
+              <figure style={{ "--k": (i * 5 + r * 2) % 7 - 3 } as CSSProperties}>
+                <i className="peg" />
+                <Drawing lines={lines} label={quest(n, lang)} />
+                <figcaption>{quest(n, lang)}</figcaption>
+              </figure>
             </li>
           ))}
         </ul>
@@ -216,16 +220,6 @@ function Why() {
     </section>
   );
 }
-function Tape() {
-  const words = ["CREATE", "SWAP", "CHAOS", "REVEAL", "DRAZZY"];
-  return (
-    <div className="tape" aria-hidden="true">
-      <div>
-        {[...words, ...words, ...words, ...words].map((w, i) => <span key={i}>{w}<i /></span>)}
-      </div>
-    </div>
-  );
-}
 function Footer() {
   const { t } = useI18n();
   return (
@@ -236,7 +230,6 @@ function Footer() {
         <button type="button" className="link" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>{t("toTop")}</button>
       </div>
       <div className="foot-scene">
-        <Rise as="p" className="wordmark" text="DRAZZY" />
         <Valley />
       </div>
     </footer>
