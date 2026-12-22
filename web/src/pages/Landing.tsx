@@ -53,6 +53,7 @@ export function Landing() {
         </div>
       </section>
       <Problem />
+      <Theme />
       <Story />
       <Facts />
       <Gallery />
@@ -97,6 +98,24 @@ function Problem() {
           </Reveal>
         ))}
       </ul>
+    </section>
+  );
+}
+/** The hackathon theme in its own words, and what the game does about each of them. */
+function Theme() {
+  const { t } = useI18n();
+  return (
+    <section className="theme">
+      <p className="caps">{t("themeLabel")}</p>
+      <Rise className="big-title" text={t("themeTitle")} />
+      <dl>
+        {([["theme1", "themeDo1"], ["theme2", "themeDo2"], ["theme3", "themeDo3"]] as const).map(([word, how], i) => (
+          <div key={word}>
+            <dt><Mark type="underline" delay={700 + i * 400}>{t(word)}</Mark></dt>
+            <dd>{t(how)}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

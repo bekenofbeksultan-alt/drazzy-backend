@@ -68,3 +68,11 @@
 .hero-title .mark { margin-right: 10px; }
 .stage > .loading { flex: 1; align-items: center; justify-content: center; min-height: 60dvh; text-align: center; font-size: 18px; }
 .stage > .loading .sketching { width: 200px; }
+
+.theme { padding: var(--xl) 0 var(--xxl); }
+.theme .big-title { margin-top: var(--sm); }
+.theme dl { display: grid; gap: var(--lg); margin: var(--xl) 0 0; }
+.theme dl > div { display: grid; gap: var(--sm); }
+.theme dt { font: 700 20px/1.35 var(--voice); }
+.theme dd { margin: 0; color: var(--secondary); font-size: 18px; line-height: 1.5; max-width: 34em; }
+@media (min-width: 900px) { .theme dl > div { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--xl); align-items: baseline; } }
