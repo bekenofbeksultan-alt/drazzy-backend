@@ -27,7 +27,7 @@ export const strings = {
   readyTitle2: ["Начинай.", "Баста.", "Go on."],
   toTop: ["Наверх", "Жоғары", "Back to top"],
   heroTitle: ["ИИ вдохновляет. Человек создаёт.", "ЖИ шабыттандырады. Адам жасайды.", "AI inspires. Humans create."],
-  heroText: ["Творческая игра на 2–8 игроков: рисуйте, меняйтесь работами, переживите неожиданный поворот от ИИ.", "2–8 ойыншыға арналған шығармашылық ойын: сурет салыңдар, жұмыс алмасыңдар, ЖИ-дің тосын бұрылысынан өтіңдер.", "A creative game for 2–8 players: draw, swap your work, survive a plot twist from the AI."],
+  heroText: ["Запиши свою идею и нарисуй её, один или с друзьями. ИИ задаст вопрос и поможет найти первый шаг, а создаёшь ты.", "Идеяңды жазып, суретін сал: жалғыз немесе достарыңмен. ЖИ сұрақ қойып, алғашқы қадамды табуға көмектеседі, ал жасайтын өзің.", "Write down your idea and draw it, alone or with friends. The AI asks a question and helps you find the first step, but you are the one who creates."],
   problemTitle: ["Что мешает начать", "Бастауға не кедергі", "What stops people from starting"],
   problem1: ["«Не знаю, с чего начать»", "«Неден бастарымды білмеймін»", "“I don't know where to start”"],
   answer1: ["Запиши идею одной фразой. ИИ задаст вопрос, и на первый рисунок будет две минуты.", "Идеяңды бір сөйлеммен жаз. ЖИ сұрақ қояды, алғашқы суретке екі минут беріледі.", "Write the idea in one sentence. The AI asks a question, and you get two minutes for a first drawing."],
